@@ -19,7 +19,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const SERVER_NAME = 'pmitz';
-const SERVER_VERSION = '0.1.4';
+const SERVER_VERSION = '0.1.5';
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const REQUEST_TIMEOUT_MS = 15000;
 const GROUP_TYPES = ['subscriptions', 'users', 'directory-groups'];
@@ -315,8 +315,8 @@ const TOOLS = [
 		title: 'Record usage',
 		write: true,
 		destructive: false,
-		description: 'Records consumed units for a subject. Refused when a limit would be exceeded. To test an '
-			+ 'application integration, trigger the action through the application instead of calling this tool.',
+		description: 'Records consumed units for a subject. Refused when a limit would be exceeded. It writes '
+			+ 'to Pmitz directly, so it does not show whether an application records usage itself.',
 		inputSchema: {
 			type: 'object',
 			properties: { ...subjectProperties, units: unitsProperty },

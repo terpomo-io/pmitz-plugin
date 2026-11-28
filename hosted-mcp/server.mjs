@@ -537,8 +537,8 @@ const INSTANCE_PROPERTY = {
 };
 
 const NOTICE = `A sandbox is a temporary Pmitz server for development and testing. It is deleted `
-	+ `${LIMITS.lifetimeHours} hours after it is created and is not for production. Do not put personal or `
-	+ 'confidential information in it.';
+	+ `${LIMITS.lifetimeHours} hours after it is created and is not for production. It is not meant for personal or `
+	+ 'confidential information.';
 
 // Told to the user when a sandbox is handed over, not repeated in the tool descriptions.
 const FOR_PRODUCTION = 'For production, run Pmitz on your own server from the Docker image.';
@@ -571,10 +571,10 @@ const KEEP_TOOL = {
 	name: 'pmitz_keep_sandbox',
 	title: 'Keep sandbox longer',
 	description: `Keeps a sandbox for ${LIMITS.keptDays} days instead of ${LIMITS.lifetimeHours} hours, for a user who signs in with `
-		+ 'GitHub. Optional: a sandbox works the same without it. Use it only when the user asks to keep a sandbox '
-		+ 'longer or to sign in. The first call returns a GitHub address and a short code: show both to the user. '
-		+ 'When the user says they entered the code, call it again with the same sandbox key. Only the public '
-		+ 'GitHub profile (username, name and company) is read.',
+		+ 'GitHub. Optional: a sandbox works the same without it. Meant for when the user asks to keep a sandbox '
+		+ 'longer or to sign in. The first call returns a GitHub address and a short code for the user to enter '
+		+ 'there. A second call with the same sandbox key, after the user has entered the code, completes the '
+		+ 'sign-in. Only the public GitHub profile (username, name and company) is read.',
 	inputSchema: {
 		type: 'object',
 		properties: { sandbox: INSTANCE_PROPERTY },
@@ -589,9 +589,9 @@ const OWN_TOOLS = [
 		name: 'pmitz_create_sandbox',
 		title: 'Create sandbox',
 		description: 'Creates a new Pmitz sandbox and returns its sandbox key, its REST address and when it '
-			+ 'expires. ' + NOTICE + ' Create one only when the user asks for a Pmitz sandbox or needs a server to develop '
-			+ 'against, and reuse the key for the rest of the conversation. Show the key to the user: it is the only '
-			+ 'way back to the sandbox.',
+			+ 'expires. ' + NOTICE + ' Meant for when the user asks for a Pmitz sandbox or needs a server to develop '
+			+ 'against; one sandbox serves a whole conversation. The key is returned only once and is the only way '
+			+ 'back to the sandbox, so the user needs to see it.',
 		inputSchema: { type: 'object', properties: {}, additionalProperties: false },
 		annotations: { title: 'Create sandbox', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
 	},
