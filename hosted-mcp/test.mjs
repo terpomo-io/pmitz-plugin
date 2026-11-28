@@ -110,6 +110,10 @@ console.log('1. Service');
 		: challenge.status === 200 && (await challenge.text()) === 'test-token');
 	check('GET /mcp is refused', (await fetch(BASE + '/mcp')).status === 405);
 	const bad = await fetch(BASE + '/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{nope' });
+	const icon = await fetch(BASE + '/icon.png');
+	const iconBytes = new Uint8Array(await icon.arrayBuffer());
+	check('the icon is served as a PNG, also as the favicon', icon.status === 200 && icon.headers.get('content-type') === 'image/png'
+		&& iconBytes[1] === 0x50 && iconBytes[2] === 0x4e && iconBytes[3] === 0x47 && (await fetch(BASE + '/favicon.ico')).status === 200);
 	check('malformed JSON is a parse error', bad.status === 400 && (await bad.text()).includes('-32700'));
 	const note = await fetch(BASE + '/mcp', {
 		method: 'POST',

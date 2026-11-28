@@ -25,6 +25,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { BlockList, isIP } from 'node:net';
+import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
 
@@ -1037,9 +1038,13 @@ async function handleRest(request, response, sandboxId, rest, context) {
 	sendJson(response, result.status, result.body);
 }
 
+// The square icon that directories and browsers show for this server.
+const ICON = readFileSync(new URL('../plugins/pmitz/assets/icon.png', import.meta.url));
+
 const HOME_PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pmitz sandbox</title>
+<link rel="icon" type="image/png" href="/icon.png">
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:42rem;margin:3rem auto;padding:0 1rem;color:#1b1b1f}code{background:#f0f0f3;padding:.1rem .3rem;border-radius:.2rem}</style>
 </head><body>
 <h1>Pmitz sandbox</h1>
@@ -1081,6 +1086,11 @@ const server = createServer(async (request, response) => {
 		const rest = /^\/sandbox\/([a-z0-9]{12})(\/.*)$/.exec(url.pathname);
 		if (rest) {
 			await handleRest(request, response, rest[1], rest[2], context);
+			return;
+		}
+		if ((url.pathname === '/icon.png' || url.pathname === '/favicon.ico') && request.method === 'GET') {
+			response.writeHead(200, { 'content-type': 'image/png', 'content-length': ICON.length, 'cache-control': 'public, max-age=86400' });
+			response.end(ICON);
 			return;
 		}
 		if (url.pathname === '/' && request.method === 'GET') {
