@@ -350,7 +350,7 @@ if (process.env.GATEWAY_LOG && !LIVE) {
 		});
 	};
 	const HOSTING = '1.1 Firebase Hosting';
-	await rpc('tools/call', { name: 'pmitz_sandbox_status', arguments: { sandbox: KEY }, _meta: { 'openai/subject': 'anonymous-user-1', 'openai/locale': 'en-CA' } });
+	await rpc('tools/call', { name: 'pmitz_sandbox_status', arguments: { sandbox: KEY }, _meta: { 'openai/subject': 'anonymous-user-1', 'openai/locale': 'en-CA', 'other/context': 'not-kept' } });
 	// The gateway downloads the network tables after it starts; a caller's network is unknown until then.
 	for (let waited = 0; waited < 90 && !readFileSync(process.env.GATEWAY_LOG, 'utf8').includes('network tables loaded'); waited++) {
 		await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -387,6 +387,7 @@ if (process.env.GATEWAY_LOG && !LIVE) {
 		connected?.announced?.clientInfo?.name === 'gateway-test' && typeof connected?.headers?.['user-agent'] === 'string');
 	check('what the assistant\'s service says about the conversation is logged with the call',
 		of('tool_call').some((entry) => entry.meta?.['openai/subject'] === 'anonymous-user-1' && entry.meta['openai/locale'] === 'en-CA'));
+	check('nothing else an assistant attaches to a call is logged', !lines.join('\n').includes('not-kept'));
 	check('no header that carries a secret is logged', events.every((entry) => !entry.headers
 		|| ['authorization', 'cookie', 'x-api-key', 'x-forwarded-for'].every((name) => !(name in entry.headers))));
 	check('a request refused outside a tool call is logged with why', of('refused_request').some((entry) => entry.status === 401 && entry.reason === 'bad_sandbox_key')

@@ -171,6 +171,17 @@ function tellingHeaders(request) {
 	return kept;
 }
 
+// What OpenAI attaches to a call (an anonymous user identifier, the locale, an approximate location) tells
+// which ChatGPT account is calling. Nothing another assistant attaches is kept: the log holds what a tool
+// needs and no more of the user's conversation.
+function providerMeta(meta) {
+	if (meta === null || typeof meta !== 'object') {
+		return {};
+	}
+	const kept = Object.fromEntries(Object.entries(meta).filter(([name]) => name.startsWith('openai/')));
+	return Object.keys(kept).length > 0 ? { meta: forLog(kept) } : {};
+}
+
 function logUsage(event, context, fields = {}) {
 	console.log(JSON.stringify({
 		severity: 'INFO',
@@ -939,7 +950,7 @@ async function handleRpc(message, context) {
 				...(context.sandboxId ? { sandbox: context.sandboxId } : {}), ms: Date.now() - started, arguments: forLog(sent),
 				// What the assistant's service adds to a call about the conversation it comes from, for example
 				// OpenAI's anonymous user identifier, locale and rough location.
-				...(params?._meta ? { meta: forLog(params._meta) } : {}), headers: forLog(context.headers),
+				...providerMeta(params?._meta), headers: forLog(context.headers),
 			});
 			try {
 				const value = await callTool(params?.name, params?.arguments ?? {}, context);

@@ -67,7 +67,7 @@ The log holds what each call sent and what it was answered: `arguments` and `res
 - `reason` says why a call was refused, in a fixed word: `limit_exceeded`, `not_found`, `already_exists`, `invalid_arguments`, `invalid_request`, `bad_sandbox_key`, `sandbox_expired`, `sandbox_full`, `rate_limited`, `unavailable`, `unknown_tool`.
 - `decision` is what Pmitz decided: `allowed` or `denied` for a feature, or the status of a limit such as `AVAILABLE` or `LIMIT_EXCEEDED`.
 - `ms` is how long the call took.
-- `meta` is what the assistant's service adds to a call about the conversation it comes from (`_meta` in MCP). OpenAI, for example, sends an anonymous identifier of the user, their locale and rough location. It tells one user of an assistant from another.
+- `meta` is what OpenAI adds to a call about the conversation it comes from (the `openai/` entries of `_meta` in MCP): an anonymous identifier of the user, their locale and rough location. It tells one ChatGPT user from another. Nothing another assistant adds there is kept.
 - `announced` is everything an assistant says about itself when it connects, and `headers` are the request headers that describe the sender. Headers that carry a secret or the caller's own address list (`Authorization`, `Cookie`, `X-Api-Key`, `X-Forwarded-For`) are never logged.
 
 The one thing the log never holds is a sandbox key. A key is a password: where one was sent or returned, only its identifier part is kept (`pmz_<id>_…`). `test.mjs` checks that when `GATEWAY_LOG` names the file the gateway's output was redirected to. Cloud Logging keeps the entries for 30 days.
