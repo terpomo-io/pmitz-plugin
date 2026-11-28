@@ -19,7 +19,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const SERVER_NAME = 'pmitz';
-const SERVER_VERSION = '0.1.3';
+const SERVER_VERSION = '0.1.4';
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const REQUEST_TIMEOUT_MS = 15000;
 const GROUP_TYPES = ['subscriptions', 'users', 'directory-groups'];
@@ -189,6 +189,7 @@ const productSchema = {
 const TOOLS = [
 	{
 		name: 'pmitz_connection_status',
+		title: 'Show connection status',
 		write: false,
 		description: 'Shows which Pmitz server these tools are configured for, whether it is reachable, and '
 			+ 'whether it is in read-only mode. It never shows the API key.',
@@ -196,6 +197,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_verify_entitlement',
+		title: 'Check feature access',
 		write: false,
 		description: 'Checks whether a subject may use a feature. Returns featureAllowed and, on denial, the cause '
 			+ '(INVALID_SUBSCRIPTION, PRODUCT_NOT_ALLOWED or FEATURE_NOT_ALLOWED).',
@@ -203,6 +205,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_check_limits',
+		title: 'Preview usage limits',
 		write: false,
 		description: 'Previews whether the requested units fit. Returns featureStatus (AVAILABLE, LIMIT_EXCEEDED or '
 			+ 'NOT_ALLOWED) and the units that would remain after the action. Nothing is reserved or recorded.',
@@ -215,6 +218,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_get_remaining_limits',
+		title: 'Show remaining usage',
 		write: false,
 		description: 'Reads the remaining units of each limit of a feature for a subject. For a subscription the '
 			+ 'limits of its plan are applied. A negative value means usage is already above the limit.',
@@ -222,6 +226,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_find_subscription',
+		title: 'Find subscription',
 		write: false,
 		description: 'Reads a subscription: its status, expiration date and plan per product.',
 		inputSchema: {
@@ -233,6 +238,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_create_product',
+		title: 'Create product',
 		write: true,
 		destructive: false,
 		description: 'Creates a product with its features, limits and plans. Limits belong to features; a plan lists '
@@ -249,6 +255,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_remove_product',
+		title: 'Remove product',
 		write: true,
 		destructive: true,
 		description: 'Removes a product definition. Every check for that product is refused until it is created '
@@ -262,6 +269,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_create_subscription',
+		title: 'Create subscription',
 		write: true,
 		destructive: false,
 		description: 'Creates a subscription and assigns a plan per product. Fails with a conflict if the '
@@ -287,6 +295,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_update_subscription_status',
+		title: 'Change subscription status',
 		write: true,
 		destructive: true,
 		description: 'Changes the status of a subscription. A status that is not valid, such as SUSPENDED or '
@@ -303,6 +312,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_record_usage',
+		title: 'Record usage',
 		write: true,
 		destructive: false,
 		description: 'Records consumed units for a subject. Refused when a limit would be exceeded. To test an '
@@ -316,6 +326,7 @@ const TOOLS = [
 	},
 	{
 		name: 'pmitz_reduce_usage',
+		title: 'Reduce recorded usage',
 		write: true,
 		destructive: true,
 		description: 'Subtracts units from the recorded usage of a subject, for example after a seat is freed. '
@@ -332,9 +343,12 @@ const TOOLS = [
 function toolListing(tool) {
 	return {
 		name: tool.name,
+		title: tool.title,
 		description: tool.description,
 		inputSchema: tool.inputSchema,
+		// The title is repeated inside the annotations because some directories read it there.
 		annotations: {
+			title: tool.title,
 			readOnlyHint: !tool.write,
 			destructiveHint: Boolean(tool.write && tool.destructive),
 			idempotentHint: !tool.write,

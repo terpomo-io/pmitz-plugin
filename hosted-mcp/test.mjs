@@ -124,6 +124,9 @@ console.log('1. Service');
 	// pmitz_keep_sandbox is listed only where the optional GitHub sign-in is switched on.
 	const always = tools.filter((tool) => tool.name !== 'pmitz_keep_sandbox');
 	check('13 tools are listed, and the sign-in tool where sign-in is on', always.length === 13 && tools.length <= 14, tools.map((tool) => tool.name).join(','));
+	check('every tool has a title, repeated in its annotations, and four explicit hints', tools.every((tool) =>
+		typeof tool.title === 'string' && tool.title !== '' && tool.annotations.title === tool.title
+		&& ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'].every((hint) => typeof tool.annotations[hint] === 'boolean')));
 	check('no connection-status tool', !tools.some((tool) => tool.name === 'pmitz_connection_status'));
 	check('every tool but create asks for the sandbox key',
 		tools.filter((tool) => tool.name !== 'pmitz_create_sandbox').every((tool) => tool.inputSchema.required.includes('sandbox')));

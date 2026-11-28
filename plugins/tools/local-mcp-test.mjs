@@ -139,6 +139,9 @@ console.log('2. Default: all tools');
 	await client.start();
 	const tools = await client.tools();
 	check('all 11 tools are listed', tools.length === 11, `(${tools.length})`);
+	check('every tool has a title, repeated in its annotations, and four explicit hints', tools.every((tool) =>
+		typeof tool.title === 'string' && tool.title !== '' && tool.annotations.title === tool.title
+		&& ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'].every((hint) => typeof tool.annotations[hint] === 'boolean')));
 	check('write tools are not marked read-only', tools.filter((t) => !t.annotations.readOnlyHint).length === 6);
 	check('destructive tools are marked', ['pmitz_remove_product', 'pmitz_update_subscription_status', 'pmitz_reduce_usage']
 		.every((name) => tools.find((t) => t.name === name).annotations.destructiveHint === true));

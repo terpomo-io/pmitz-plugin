@@ -568,6 +568,7 @@ const signIn = createSignIn({ pool, settings, limits: LIMITS, allow, logUsage })
 
 const KEEP_TOOL = {
 	name: 'pmitz_keep_sandbox',
+	title: 'Keep sandbox longer',
 	description: `Keeps a sandbox for ${LIMITS.keptDays} days instead of ${LIMITS.lifetimeHours} hours, for a user who signs in with `
 		+ 'GitHub. Optional: a sandbox works the same without it. Use it only when the user asks to keep a sandbox '
 		+ 'longer or to sign in. The first call returns a GitHub address and a short code: show both to the user. '
@@ -579,21 +580,23 @@ const KEEP_TOOL = {
 		required: ['sandbox'],
 		additionalProperties: false,
 	},
-	annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+	annotations: { title: 'Keep sandbox longer', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
 };
 
 const OWN_TOOLS = [
 	{
 		name: 'pmitz_create_sandbox',
+		title: 'Create sandbox',
 		description: 'Creates a new Pmitz sandbox and returns its sandbox key, its REST address and when it '
 			+ 'expires. ' + NOTICE + ' Create one only when the user asks for a Pmitz sandbox or needs a server to develop '
 			+ 'against, and reuse the key for the rest of the conversation. Show the key to the user: it is the only '
 			+ 'way back to the sandbox.',
 		inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+		annotations: { title: 'Create sandbox', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
 	},
 	{
 		name: 'pmitz_sandbox_status',
+		title: 'Show sandbox status',
 		description: 'Shows when a sandbox expires, which products it holds, how many subscriptions it has, and '
 			+ 'the REST address an application can call.',
 		inputSchema: {
@@ -602,10 +605,11 @@ const OWN_TOOLS = [
 			required: ['sandbox'],
 			additionalProperties: false,
 		},
-		annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+		annotations: { title: 'Show sandbox status', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 	},
 	{
 		name: 'pmitz_export_plans',
+		title: 'Export plans',
 		description: 'Returns the product definitions of a sandbox (features, limits and plans) exactly as they '
 			+ 'were created, so they can be kept in source control and loaded into another Pmitz server. '
 			+ 'Subscriptions and recorded usage are not exported.',
@@ -615,7 +619,7 @@ const OWN_TOOLS = [
 			required: ['sandbox'],
 			additionalProperties: false,
 		},
-		annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+		annotations: { title: 'Export plans', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 	},
 ];
 
