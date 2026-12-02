@@ -13,13 +13,13 @@ ENV
 docker compose up -d --wait --wait-timeout 120
 ```
 
-Load the same settings for calls from this shell. Configure the application backend with the resulting base URL and API key. To use a different local port, add `PMITZ_PORT=8081` to `.env` before starting Compose. To run another published server version, add `PMITZ_IMAGE_TAG` with that tag.
+Load the same settings for calls from this shell. Configure the application backend with the resulting base URL and API key. To use a different local port, add `PMITZ_PORT=8081` to `.env` before starting Compose, and put that port in the base URL below. To run another published server version, add `PMITZ_IMAGE_TAG` with that tag.
 
 ```bash
 set -a
 . ./.env
 set +a
-export PMITZ_BASE_URL="http://127.0.0.1:${PMITZ_PORT:-8080}"
+export PMITZ_BASE_URL="http://127.0.0.1:8080"
 curl -fsS "$PMITZ_BASE_URL/actuator/health"
 ```
 

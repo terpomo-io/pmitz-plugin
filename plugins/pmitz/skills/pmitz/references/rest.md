@@ -58,4 +58,4 @@ If the plan excludes the feature, the preview returns HTTP 200 with `NOT_ALLOWED
 
 For a plan override, verify through the application's write path. As a second observation, preview **one more unit**: after the final allowed export, the preview should say LIMIT_EXCEEDED and project −1. That −1 is hypothetical. A negative value from a current-usage read after lowering a limit describes actual existing usage. For access-only features (no limits), check entitlement before doing the action; usage writes require a nonempty units map.
 
-[Controller sources for 0.10.0](https://github.com/terpomo-io/pmitz/tree/v0.10.0/spring-boot-starter-remoteserver/src/main/java/io/terpomo/pmitz/remote/server/controller)
+The controller sources for 0.10.0 are in the Pmitz repository, tag `v0.10.0`, under `spring-boot-starter-remoteserver/src/main/java/io/terpomo/pmitz/remote/server/controller`.

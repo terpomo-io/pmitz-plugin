@@ -19,7 +19,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const SERVER_NAME = 'pmitz';
-const SERVER_VERSION = '0.1.5';
+const SERVER_VERSION = '0.1.6';
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const REQUEST_TIMEOUT_MS = 15000;
 const GROUP_TYPES = ['subscriptions', 'users', 'directory-groups'];
@@ -37,16 +37,17 @@ const PRODUCT_EXAMPLE = '{"productId":"reports","features":[{"featureId":"export
 // Configuration
 // ---------------------------------------------------------------------------------------------
 
-// Each setting has a second name, the one Claude Code uses for a plugin option.
-const PLUGIN_OPTION_NAMES = {
-	PMITZ_BASE_URL: 'CLAUDE_PLUGIN_OPTION_PMITZ_BASE_URL',
-	PMITZ_API_KEY: 'CLAUDE_PLUGIN_OPTION_PMITZ_API_KEY',
-	PMITZ_MCP_READ_ONLY: 'CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY',
+// Each setting has a second name, the one Claude Code uses for a plugin option. Every variable is read by
+// its own name, so that what this program reads from the environment is plain to see.
+const SETTINGS = {
+	PMITZ_BASE_URL: () => [process.env.PMITZ_BASE_URL, process.env.CLAUDE_PLUGIN_OPTION_PMITZ_BASE_URL],
+	PMITZ_API_KEY: () => [process.env.PMITZ_API_KEY, process.env.CLAUDE_PLUGIN_OPTION_PMITZ_API_KEY],
+	PMITZ_MCP_READ_ONLY: () => [process.env.PMITZ_MCP_READ_ONLY, process.env.CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY],
 };
 
 function readSetting(name) {
-	for (const variable of [name, PLUGIN_OPTION_NAMES[name]]) {
-		const value = (process.env[variable] ?? '').trim();
+	for (const found of SETTINGS[name]()) {
+		const value = (found ?? '').trim();
 		// A host that did not fill in a placeholder passes it through literally; treat that as unset.
 		if (value && !value.startsWith('${')) {
 			return value;
