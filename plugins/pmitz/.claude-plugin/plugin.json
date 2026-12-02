@@ -21,8 +21,6 @@
     "rest"
   ],
   "icon": "./.claude-plugin/icon.png",
-  "documentationUrl": "https://github.com/terpomo-io/pmitz/blob/main/USERGUIDE.md",
-  "supportUrl": "https://terpomosoft.com/contact/",
   "privacyPolicyUrl": "https://terpomosoft.com/privacy/",
   "userConfig": {
     "pmitz_base_url": {
@@ -62,12 +60,5 @@
       "type": "http",
       "url": "https://pmitz-mcp.web.app/mcp"
     }
-  },
-  "network": {
-    "hosts": [
-      "127.0.0.1",
-      "localhost",
-      "pmitz-mcp.web.app"
-    ]
   }
 }

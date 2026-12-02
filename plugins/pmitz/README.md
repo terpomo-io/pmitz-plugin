@@ -84,6 +84,6 @@ The local MCP server runs as a Node.js process on your machine while the plugin 
 
 Requirements depend on the path you choose: nothing for a sandbox, Docker with Compose v2 for a local server, Java 17 or newer with Gradle for the Java examples, Node.js 22 for the Node example, and Node.js 18 or newer for the local MCP server.
 
-## Support and privacy
+## Documentation, support and privacy
 
-Questions and problems: [terpomosoft.com/contact](https://terpomosoft.com/contact/) or the [issue tracker](https://github.com/terpomo-io/pmitz-plugin/issues). Privacy policy: [terpomosoft.com/privacy](https://terpomosoft.com/privacy/). Terms of service: [terpomosoft.com/terms](https://terpomosoft.com/terms/).
+Documentation: [Pmitz user guide](https://github.com/terpomo-io/pmitz/blob/main/USERGUIDE.md). Questions and problems: [terpomosoft.com/contact](https://terpomosoft.com/contact/) or the [issue tracker](https://github.com/terpomo-io/pmitz-plugin/issues). Privacy policy: [terpomosoft.com/privacy](https://terpomosoft.com/privacy/). Terms of service: [terpomosoft.com/terms](https://terpomosoft.com/terms/).
