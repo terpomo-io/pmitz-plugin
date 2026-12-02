@@ -40,7 +40,16 @@ export function createSignIn({ pool, settings, limits, allow, logUsage }) {
 					pending.delete(sandboxId);
 				}
 			}
+			forgetOldProfiles().catch((error) => console.error(`profile clean-up failed: ${error.message}`));
 		}, 10 * 60 * 1000).unref();
+		await forgetOldProfiles();
+	}
+
+	// A profile is kept to know who uses the service, and no longer than profileDays after the last sign-in.
+	async function forgetOldProfiles() {
+		await pool.query(
+			`DELETE FROM gateway.account a WHERE a.last_seen < now() - make_interval(days => $1)
+			 AND NOT EXISTS (SELECT 1 FROM gateway.sandbox s WHERE s.owner_github_id = a.github_id)`, [limits.profileDays]);
 	}
 
 	async function github(path, body) {

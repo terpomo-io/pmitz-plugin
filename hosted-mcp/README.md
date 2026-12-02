@@ -93,7 +93,7 @@ A sandbox never needs a sign-in. When the gateway is given the client ID of a Gi
 
 An assistant has no browser of its own, so this is GitHub's device flow. The first call of the tool returns GitHub's address and a short code for the user to enter in their own browser; the second call, once they have, signs them in. [`sign-in.mjs`](sign-in.mjs) holds it.
 
-- The gateway asks GitHub for no permission. It reads the public profile (username, name, company), stores it in `gateway.account`, and does not keep GitHub's token. It needs no secret of the OAuth app.
+- The gateway asks GitHub for no permission. It reads the public profile (username, name, company), stores it in `gateway.account`, deletes it a year after the user's last sign-in once they keep no sandbox, and does not keep GitHub's token. It needs no secret of the OAuth app.
 - The sandbox is recorded under its user (`gateway.sandbox.owner_github_id`). One account keeps at most five sandboxes.
 - The OAuth app needs "Enable Device Flow" ticked. Its callback address is not used; give it the service's address.
 

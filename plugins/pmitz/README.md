@@ -36,7 +36,7 @@ The `pmitz-sandbox` MCP server runs at `https://pmitz-mcp.web.app/mcp`. Its `pmi
 - **Sign in to keep it longer.** Optional: `pmitz_keep_sandbox` signs you in with GitHub and keeps the sandbox for 30 days. It reads only your public GitHub profile (username, name and company).
 - **Your application can call it.** Each sandbox has a REST address, `https://pmitz-mcp.web.app/sandbox/<id>`, that follows the Pmitz REST API. Send the sandbox key in the `X-Api-Key` header.
 - **You keep your plans.** `pmitz_export_plans` returns the product definitions exactly as they were created, ready to load into your own Pmitz server. Subscriptions and recorded usage are not exported.
-- **What you put in a sandbox is stored by Terpomo Software** until the sandbox expires. Do not put personal or confidential information in it.
+- **What you put in a sandbox is stored by Terpomo Software** until the sandbox expires, and a log of what each call sent and returned is kept for 30 days. If you sign in with GitHub, your public profile is kept for a year after your last sign-in. Do not put personal or confidential information in a sandbox.
 
 For production, run Pmitz on your own server from the Docker image.
 

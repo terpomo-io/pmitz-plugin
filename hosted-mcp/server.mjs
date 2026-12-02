@@ -51,6 +51,8 @@ const LIMITS = {
 	lifetimeHours: 72,
 	keptDays: 30,
 	keptSandboxesPerAccount: 5,
+	// A GitHub profile is deleted this many days after its owner last signed in.
+	profileDays: 365,
 	maxBodyBytes: 64 * 1024,
 	maxIdLength: 120,
 	maxProductsPerSandbox: 10,

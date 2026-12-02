@@ -50,6 +50,17 @@ const github = createServer((request, response) => {
 	});
 }).listen(GITHUB_PORT, '127.0.0.1');
 
+// Two profiles from earlier sign-ins: one past the year a profile is kept, one within it.
+const before = new pg.Client({ connectionString: process.env.DATABASE_URL });
+await before.connect();
+await before.query(`CREATE SCHEMA IF NOT EXISTS gateway;
+	CREATE TABLE IF NOT EXISTS gateway.account (github_id BIGINT PRIMARY KEY, login TEXT NOT NULL, name TEXT, company TEXT,
+		first_seen TIMESTAMPTZ NOT NULL DEFAULT now(), last_seen TIMESTAMPTZ NOT NULL DEFAULT now());
+	DELETE FROM gateway.account WHERE github_id IN (9001, 9002);
+	INSERT INTO gateway.account (github_id, login, last_seen) VALUES (9001, 'long-gone', now() - interval '400 days'),
+		(9002, 'last-month', now() - interval '30 days');`);
+await before.end();
+
 let log = '';
 const gateway = spawn(process.execPath, ['server.mjs'], {
 	env: {
@@ -155,7 +166,11 @@ check('REST calls on that sandbox name the user', events.some((entry) => entry.e
 check('calls on a sandbox nobody signed in to name no user', events.some((entry) => entry.event === 'tool_call' && entry.user === undefined));
 check('no GitHub token, device code or email is logged', !log.includes('gh-token') && !log.includes('device-1') && !log.includes('hidden@example.com'));
 
+const profiles = (await db.query('SELECT github_id FROM gateway.account WHERE github_id IN (9001, 9002)')).rows.map((row) => Number(row.github_id));
+check('a profile is deleted a year after its last sign-in, and kept until then', profiles.length === 1 && profiles[0] === 9002, JSON.stringify(profiles));
+
 await db.query('DELETE FROM gateway.sandbox WHERE created_at > now() - interval \'10 minutes\'');
+await db.query('DELETE FROM gateway.account WHERE github_id = 9002');
 await db.query('DELETE FROM gateway.account WHERE github_id = 4242');
 await db.end();
 gateway.kill();
