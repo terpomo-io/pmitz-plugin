@@ -62,12 +62,5 @@
       "type": "http",
       "url": "https://pmitz-mcp.web.app/mcp"
     }
-  },
-  "network": {
-    "hosts": [
-      "127.0.0.1",
-      "localhost",
-      "pmitz-mcp.web.app"
-    ]
   }
 }
