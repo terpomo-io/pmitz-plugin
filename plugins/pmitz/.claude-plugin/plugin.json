@@ -20,7 +20,7 @@
     "java",
     "rest"
   ],
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/terpomo-io/pmitz/blob/main/USERGUIDE.md",
   "supportUrl": "https://terpomosoft.com/contact/",
   "privacyPolicyUrl": "https://terpomosoft.com/privacy/",
