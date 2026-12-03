@@ -39,10 +39,21 @@ const PRODUCT_EXAMPLE = '{"productId":"reports","features":[{"featureId":"export
 
 // Each setting has a second name, the one Claude Code uses for a plugin option. Every variable is read by
 // its own name, so that what this program reads from the environment is plain to see.
+// The connection settings come from the settings file of the Pmitz server, the one its Docker setup writes.
+import { readFileSync } from 'node:fs';
+
+function settingsFile() {
+	try {
+		return JSON.parse(readFileSync(process.env.CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE, 'utf8'));
+	}
+	catch {
+		return {};
+	}
+}
 const SETTINGS = {
-	PMITZ_BASE_URL: () => [process.env.PMITZ_BASE_URL, process.env.CLAUDE_PLUGIN_OPTION_PMITZ_BASE_URL],
-	PMITZ_API_KEY: () => [process.env.PMITZ_API_KEY, process.env.CLAUDE_PLUGIN_OPTION_PMITZ_API_KEY],
-	PMITZ_MCP_READ_ONLY: () => [process.env.PMITZ_MCP_READ_ONLY, process.env.CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY],
+	PMITZ_BASE_URL: () => [settingsFile().baseUrl],
+	PMITZ_API_KEY: () => [settingsFile().apiKey],
+	PMITZ_MCP_READ_ONLY: () => [process.env.CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY],
 };
 
 function readSetting(name) {

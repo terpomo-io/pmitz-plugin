@@ -3,12 +3,12 @@ services:
     image: terpomo/pmitz-remoteserver:${PMITZ_IMAGE_TAG:-0.10.0}
     ports:
       - "127.0.0.1:${PMITZ_PORT:-8080}:8080"
+    # The API key and the database password come from the .env file beside this one.
+    env_file: .env
     environment:
       SPRING_PROFILES_ACTIVE: postgresql
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pmitz
       SPRING_DATASOURCE_USERNAME: pmitz
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      PMITZ_API_KEY: ${PMITZ_API_KEY:?set PMITZ_API_KEY}
     depends_on:
       postgres:
         condition: service_healthy
@@ -19,10 +19,10 @@ services:
       retries: 20
   postgres:
     image: postgres:13-alpine
+    env_file: .env
     environment:
       POSTGRES_DB: pmitz
       POSTGRES_USER: pmitz
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

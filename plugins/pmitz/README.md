@@ -57,15 +57,7 @@ The plugin includes a small MCP server, `pmitz-local` (`server/pmitz-mcp.mjs`), 
 
 The first five tools only read. The others change the server. Claude Code and Codex ask you before running a tool that changes something.
 
-Three settings configure it:
-
-| Setting | Claude Code option | Codex environment variable |
-|---|---|---|
-| Pmitz server URL | Pmitz server URL | `PMITZ_BASE_URL` |
-| API key of that server | Pmitz API key | `PMITZ_API_KEY` |
-| Read-only mode (optional) | Read-only mode | `PMITZ_MCP_READ_ONLY=true` |
-
-In Claude Code, set them when you enable the plugin or later with `/plugin configure pmitz`. The API key is stored in your system's credential store. In Codex, export the variables in the shell that starts Codex.
+Configure the absolute path to your private `pmitz.local.json` file and, optionally, read-only mode. The file contains the REST server URL and API key and must be readable only by the user. In Claude Code, choose the file using `/plugin configure pmitz`. In Codex, set `CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE` to its path before launch. The host starts the bundled Node process over stdio. Only the settings-file path is passed to the connector; the API key stays out of its environment and process arguments.
 
 Turn on read-only mode to offer only the five tools that read. A Pmitz API key has full authority over its server, so connect the assistant to a development server, or use read-only mode. The assistant cannot change these settings, the destination or the key through a tool call.
 

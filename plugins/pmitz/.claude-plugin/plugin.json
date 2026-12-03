@@ -20,18 +20,12 @@
     "java",
     "rest"
   ],
+  "privacyPolicyUrl": "https://terpomosoft.com/privacy/",
   "userConfig": {
-    "pmitz_base_url": {
+    "pmitz_settings_file": {
       "type": "string",
-      "title": "Pmitz server URL",
-      "description": "Base URL of your own Pmitz server, for example http://127.0.0.1:8080. Leave empty if you only use the skill or a sandbox.",
-      "required": false
-    },
-    "pmitz_api_key": {
-      "type": "string",
-      "title": "Pmitz API key",
-      "description": "API key of that Pmitz server. It is sent only to the server URL above.",
-      "sensitive": true,
+      "title": "Pmitz settings file",
+      "description": "Path of the pmitz.local.json file of your own Pmitz server, written by the Docker setup of the skill. Leave empty if you only use the skill or a sandbox.",
       "required": false
     },
     "pmitz_read_only": {
@@ -49,8 +43,7 @@
         "${CLAUDE_PLUGIN_ROOT}/server/pmitz-mcp.mjs"
       ],
       "env": {
-        "CLAUDE_PLUGIN_OPTION_PMITZ_BASE_URL": "${user_config.pmitz_base_url}",
-        "CLAUDE_PLUGIN_OPTION_PMITZ_API_KEY": "${user_config.pmitz_api_key}",
+        "CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE": "${user_config.pmitz_settings_file}",
         "CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY": "${user_config.pmitz_read_only}"
       }
     },

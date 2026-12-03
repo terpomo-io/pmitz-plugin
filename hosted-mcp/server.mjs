@@ -1052,7 +1052,7 @@ async function handleRest(request, response, sandboxId, rest, context) {
 }
 
 // The square icon that directories and browsers show for this server.
-const ICON = readFileSync(new URL('../plugins/pmitz/assets/icon.png', import.meta.url));
+const ICON = readFileSync(new URL('./icon.png', import.meta.url));
 
 const HOME_PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
