@@ -20,6 +20,7 @@
     "java",
     "rest"
   ],
+  "privacyPolicyUrl": "https://terpomosoft.com/privacy/",
   "userConfig": {
     "pmitz_mcp_url": {
       "type": "string",
