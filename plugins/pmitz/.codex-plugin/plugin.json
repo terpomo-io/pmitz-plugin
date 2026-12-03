@@ -29,8 +29,8 @@
       "Create a Pmitz sandbox with a Free plan of 3 exports and a Pro plan of 100.",
       "Use Pmitz to give each workspace five seats and enforce it in my app."
     ],
-    "composerIcon": "./assets/icon.png",
-    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
     "termsOfServiceURL": "https://terpomosoft.com/terms/"
   },
   "homepage": "https://terpomosoft.com/pmitz/",
