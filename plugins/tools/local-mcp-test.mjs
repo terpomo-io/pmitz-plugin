@@ -1,4 +1,4 @@
-// End-to-end test of the local Pmitz MCP server (plugins/pmitz/server/pmitz-mcp.mjs) against a running Pmitz server.
+// End-to-end test of the local Pmitz MCP server (mcp-server/pmitz-mcp.mjs) against a running Pmitz server.
 //
 // Usage:
 //   PMITZ_BASE_URL=http://127.0.0.1:8080 PMITZ_API_KEY=... node plugins/tools/local-mcp-test.mjs
@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const serverFile = process.argv[2] ?? fileURLToPath(new URL('../pmitz/server/pmitz-mcp.mjs', import.meta.url));
+const serverFile = process.argv[2] ?? fileURLToPath(new URL('../../mcp-server/pmitz-mcp.mjs', import.meta.url));
 const BASE = process.env.PMITZ_BASE_URL;
 const KEY = process.env.PMITZ_API_KEY;
 if (!serverFile || !BASE || !KEY) {
@@ -290,24 +290,61 @@ console.log('4. Read-only setting variants');
 	await client.stop();
 }
 
-console.log('4b. Settings under the names Claude Code uses for plugin options');
+console.log('4b. Over HTTP, with the API key sent by the assistant');
 {
-	const options = { CLAUDE_PLUGIN_OPTION_PMITZ_BASE_URL: BASE, CLAUDE_PLUGIN_OPTION_PMITZ_API_KEY: KEY };
-	let client = new Client({ ...options, CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY: '${user_config.pmitz_read_only}' });
-	await client.start();
-	const status = await client.call('pmitz_connection_status');
-	check('plugin option names: reachable, not read-only', status.data.reachable === true && status.data.readOnly === false);
-	check('plugin option names: all tools on', (await client.tools()).length === 11);
-	await client.stop();
-	client = new Client({ ...options, CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY: 'true' });
-	await client.start();
-	check('plugin option names: read-only mode', (await client.tools()).length === 5);
-	await client.stop();
-	client = new Client({ ...options, PMITZ_BASE_URL: 'http://127.0.0.1:9' });
-	await client.start();
-	const direct = await client.call('pmitz_connection_status');
-	check('the plain setting name wins over the plugin option name', direct.data.reachable === false);
-	await client.stop();
+	const port = 18190;
+	const start = (env) => new Promise((resolve) => {
+		const child = spawn(process.execPath, [serverFile, '--http'], { env: { PATH: process.env.PATH, PMITZ_MCP_PORT: String(port), ...env }, stdio: ['ignore', 'ignore', 'pipe'] });
+		child.stderr.on('data', (chunk) => { if (String(chunk).includes('listening')) { resolve(child); } });
+	});
+	const stop = (child) => new Promise((resolve) => { child.on('exit', resolve); child.kill(); });
+	const post = async (body, headers = {}) => {
+		const response = await fetch(`http://127.0.0.1:${port}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+		const text = await response.text();
+		return { status: response.status, json: text ? JSON.parse(text) : null };
+	};
+	const call = async (name, args, headers) => {
+		const { json } = await post({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, headers);
+		const text = json.result.content[0].text;
+		let data = null;
+		try { data = JSON.parse(text); } catch { /* plain text */ }
+		return { isError: json.result.isError, text, data };
+	};
+	const key = { 'x-api-key': KEY };
+
+	// The server is given no key of its own: PMITZ_API_KEY in its environment must not be used.
+	let server = await start({ PMITZ_BASE_URL: BASE, PMITZ_API_KEY: 'not-the-key' });
+	const hello = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } } });
+	check('initialize answers over HTTP', hello.status === 200 && hello.json.result.serverInfo.name === 'pmitz');
+	check('a notification is accepted with no body', (await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status === 202);
+	const listed = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+	check('all 11 tools are listed over HTTP', listed.json.result.tools.length === 11);
+	const status = await call('pmitz_connection_status', {}, key);
+	check('with the key in X-Api-Key the server is reachable', status.data.reachable === true && status.data.apiKeyConfigured === true);
+	const found = await call('pmitz_find_subscription', { subscriptionId: SUB }, key);
+	check('a tool reads the Pmitz server with the key from the request', !found.isError && found.data.httpStatus === 200, found.text.slice(0, 120));
+	const bearer = await call('pmitz_find_subscription', { subscriptionId: SUB }, { authorization: `Bearer ${KEY}` });
+	check('the key is accepted as a bearer token too', !bearer.isError && bearer.data.httpStatus === 200);
+	const none = await call('pmitz_find_subscription', { subscriptionId: SUB });
+	check('without a key the tool says where to enter it, and the server\'s own environment is not used',
+		none.isError && /No API key was sent/.test(none.text), none.text.slice(0, 120));
+	const placeholder = await call('pmitz_find_subscription', { subscriptionId: SUB }, { 'x-api-key': '${user_config.pmitz_api_key}' });
+	check('an unfilled placeholder counts as no key', placeholder.isError && /No API key was sent/.test(placeholder.text));
+	const wrong = await call('pmitz_find_subscription', { subscriptionId: SUB }, { 'x-api-key': 'wrong-key-' + suffix });
+	check('a wrong key is reported as rejected', wrong.isError && /rejected the API key/.test(wrong.data?.meaning ?? ''));
+	check('a web page from another site is refused', (await post({ jsonrpc: '2.0', id: 3, method: 'tools/list' }, { origin: 'https://example.com' })).status === 403);
+	check('a local page is allowed', (await post({ jsonrpc: '2.0', id: 3, method: 'tools/list' }, { origin: 'http://localhost:3000' })).status === 200);
+	check('malformed JSON is a parse error', (await post('{not json')).status === 400);
+	check('GET is refused', (await fetch(`http://127.0.0.1:${port}/mcp`)).status === 405);
+	check('health answers', (await (await fetch(`http://127.0.0.1:${port}/health`)).json()).ok === true);
+	check('another path is not found', (await fetch(`http://127.0.0.1:${port}/other`)).status === 404);
+	await stop(server);
+
+	server = await start({ PMITZ_BASE_URL: BASE, PMITZ_MCP_READ_ONLY: 'true' });
+	check('read-only mode lists the 5 read tools over HTTP', (await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).json.result.tools.length === 5);
+	const refused = await call('pmitz_remove_product', { productId: PRODUCT }, key);
+	check('a write is refused in read-only mode over HTTP', refused.isError && /read-only mode/.test(refused.text));
+	await stop(server);
 }
 
 console.log('5. Wrong API key and unreachable server');

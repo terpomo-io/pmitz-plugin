@@ -1,16 +1,8 @@
 {
   "mcpServers": {
     "pmitz-local": {
-      "command": "node",
-      "args": [
-        "./server/pmitz-mcp.mjs"
-      ],
-      "cwd": ".",
-      "env_vars": [
-        "PMITZ_BASE_URL",
-        "PMITZ_API_KEY",
-        "PMITZ_MCP_READ_ONLY"
-      ]
+      "url": "http://127.0.0.1:8090/mcp",
+      "bearer_token_env_var": "PMITZ_API_KEY"
     },
     "pmitz-sandbox": {
       "type": "http",

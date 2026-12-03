@@ -3,12 +3,12 @@ services:
     image: terpomo/pmitz-remoteserver:${PMITZ_IMAGE_TAG:-0.10.0}
     ports:
       - "127.0.0.1:${PMITZ_PORT:-8080}:8080"
+    # The API key and the database password come from the .env file beside this one.
+    env_file: .env
     environment:
       SPRING_PROFILES_ACTIVE: postgresql
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pmitz
       SPRING_DATASOURCE_USERNAME: pmitz
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      PMITZ_API_KEY: ${PMITZ_API_KEY:?set PMITZ_API_KEY}
     depends_on:
       postgres:
         condition: service_healthy
@@ -17,12 +17,29 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+  # The Pmitz MCP server for an assistant. It holds no API key: the assistant sends it with each request.
+  mcp:
+    image: node:22-alpine
+    command: ["npx", "-y", "@terpomosoft/pmitz-mcp@0.2.0", "--http"]
+    ports:
+      - "127.0.0.1:${PMITZ_MCP_PORT:-8090}:8090"
+    environment:
+      PMITZ_BASE_URL: http://pmitz:8080
+      PMITZ_MCP_HOST: 0.0.0.0
+    depends_on:
+      pmitz:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8090/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
   postgres:
     image: postgres:13-alpine
+    env_file: .env
     environment:
       POSTGRES_DB: pmitz
       POSTGRES_USER: pmitz
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

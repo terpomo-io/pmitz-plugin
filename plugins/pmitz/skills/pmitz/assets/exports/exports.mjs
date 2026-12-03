@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export async function exportCsv(workspaceId) {
-  const base = process.env.PMITZ_BASE_URL;
-  const key = process.env.PMITZ_API_KEY;
-  if (!base || !key) throw new Error('Configure PMITZ_BASE_URL and PMITZ_API_KEY on the backend');
+// settings is { baseUrl, apiKey }, taken from the backend's own configuration.
+export async function exportCsv(workspaceId, settings) {
+  const base = settings?.baseUrl;
+  const key = settings?.apiKey;
+  if (!base || !key) throw new Error('Give exportCsv the Pmitz baseUrl and apiKey from the backend configuration');
   const subject = base.replace(/\/+$/, '') + '/subscriptions/' + encodeURIComponent(workspaceId);
   const post = (action, body) => fetch(subject + '/' + action + '/reports/export', {
     method: 'POST',
@@ -26,7 +28,7 @@ export async function exportCsv(workspaceId) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (!process.argv[2]) throw new Error('Supply a workspace subscription ID');
-  const result = await exportCsv(process.argv[2]);
+  if (!process.argv[2] || !process.argv[3]) throw new Error('Supply a workspace subscription ID and the settings file');
+  const result = await exportCsv(process.argv[2], JSON.parse(readFileSync(process.argv[3], 'utf8')));
   console.log(result.status, result.body);
 }

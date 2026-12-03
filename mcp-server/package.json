@@ -1,22 +1,30 @@
 {
   "name": "@terpomosoft/pmitz-mcp",
-  "version": "0.1.6",
-  "description": "Local MCP server for Pmitz: lets a coding assistant read and change your own Pmitz server.",
-  "keywords": ["mcp", "pmitz", "subscriptions", "entitlements", "usage-limits"],
+  "version": "0.2.0",
+  "description": "Local MCP server for Pmitz: lets a coding assistant read and change your own Pmitz server, over stdio or HTTP.",
+  "keywords": [
+    "mcp",
+    "pmitz",
+    "subscriptions",
+    "entitlements",
+    "usage-limits"
+  ],
   "license": "Apache-2.0",
   "author": "Terpomo Software (https://terpomosoft.com/)",
-  "homepage": "https://github.com/terpomo-io/pmitz-plugin/tree/main/plugins/pmitz#your-own-server-the-local-mcp-server",
+  "homepage": "https://github.com/terpomo-io/pmitz-plugin/tree/main/mcp-server#readme",
   "bugs": "https://github.com/terpomo-io/pmitz-plugin/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/terpomo-io/pmitz-plugin.git",
-    "directory": "plugins/pmitz/server"
+    "directory": "mcp-server"
   },
   "type": "module",
   "bin": {
     "pmitz-mcp": "pmitz-mcp.mjs"
   },
-  "files": ["pmitz-mcp.mjs"],
+  "files": [
+    "pmitz-mcp.mjs"
+  ],
   "engines": {
     "node": ">=18"
   },

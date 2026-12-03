@@ -1,6 +1,6 @@
 # Integrating a backend over HTTP
 
-Use the Pmitz server URL from server-side configuration. Send `X-Api-Key: <PMITZ_API_KEY>` on API calls and `Content-Type: application/json` on JSON writes. Health is available at `GET /actuator/health`. URL-encode each dynamic path segment. Resolve the Pmitz subscription ID from the application's authenticated account or workspace.
+Use the Pmitz server URL from server-side configuration. Send the server's API key in the `X-Api-Key` header on API calls and `Content-Type: application/json` on JSON writes. Health is available at `GET /actuator/health`. URL-encode each dynamic path segment. Resolve the Pmitz subscription ID from the application's authenticated account or workspace.
 
 ## Provisioning
 
@@ -15,8 +15,9 @@ Use the Pmitz server URL from server-side configuration. Send `X-Api-Key: <PMITZ
 The subscription creation body uses `plans` to map product IDs to plan IDs. Supply an explicit status; optional `expirationDate` is an ISO date-time with an offset. A sample development session (using Bash):
 
 ```bash
-: "${PMITZ_BASE_URL:?}" "${PMITZ_API_KEY:?}"
-api=(curl --silent --show-error --fail-with-body -H "X-Api-Key: $PMITZ_API_KEY" -H "Content-Type: application/json")
+# pmitz.headers holds one line, "X-Api-Key: <the key>", so the key is never typed into a command.
+: "${PMITZ_BASE_URL:?}"
+api=(curl --silent --show-error --fail-with-body -H @pmitz.headers -H "Content-Type: application/json")
 "${api[@]}" -X POST "$PMITZ_BASE_URL/products" --data-binary @product.json
 "${api[@]}" -X POST "$PMITZ_BASE_URL/subscriptions" \
   -d '{"subscriptionId":"workspace-1","status":"ACTIVE","plans":{"reports":"free"}}'

@@ -42,7 +42,7 @@ For production, run Pmitz on your own server from the Docker image.
 
 ## Your own server: the local MCP server
 
-The plugin includes a small MCP server, `pmitz-local` (`server/pmitz-mcp.mjs`), that the assistant starts on your machine. It lets the assistant look at and change one Pmitz server that you choose. It needs Node.js 18 or newer and has no other dependencies. The skill works without it. The same MCP server is published on npm as `@terpomosoft/pmitz-mcp`.
+`pmitz-local` is a small MCP server that runs next to your own Pmitz server and lets the assistant look at and change it. You start it; the plugin connects to it. The Docker setup of the skill starts it together with Pmitz, at `http://127.0.0.1:8090/mcp`. For a Pmitz server you already run, start it with `PMITZ_BASE_URL=<your server> npx -y @terpomosoft/pmitz-mcp@0.2.0 --http`. It needs Node.js 18 or newer and has no other dependencies. The skill works without it. Its source is in [`mcp-server`](https://github.com/terpomo-io/pmitz-plugin/tree/main/mcp-server).
 
 | Tool | What it does |
 |---|---|
@@ -57,32 +57,31 @@ The plugin includes a small MCP server, `pmitz-local` (`server/pmitz-mcp.mjs`), 
 
 The first five tools only read. The others change the server. Claude Code and Codex ask you before running a tool that changes something.
 
-Three settings configure it:
+Two settings connect the assistant to it:
 
-| Setting | Claude Code option | Codex environment variable |
+| Setting | Claude Code option | Codex |
 |---|---|---|
-| Pmitz server URL | Pmitz server URL | `PMITZ_BASE_URL` |
-| API key of that server | Pmitz API key | `PMITZ_API_KEY` |
-| Read-only mode (optional) | Read-only mode | `PMITZ_MCP_READ_ONLY=true` |
+| Address of the MCP server | Pmitz MCP server address, `http://127.0.0.1:8090/mcp` by default | fixed to that address |
+| API key of your Pmitz server | Pmitz API key | `PMITZ_API_KEY` in the shell that starts Codex |
 
-In Claude Code, set them when you enable the plugin or later with `/plugin configure pmitz`. The API key is stored in your system's credential store. In Codex, export the variables in the shell that starts Codex.
+In Claude Code, set them when you enable the plugin or later with `/plugin configure pmitz`. The API key is stored in your system's credential store and sent with each request to the MCP server, which keeps no key of its own and passes it only to your Pmitz server. The MCP server listens on your machine only.
 
-Turn on read-only mode to offer only the five tools that read. A Pmitz API key has full authority over its server, so connect the assistant to a development server, or use read-only mode. The assistant cannot change these settings, the destination or the key through a tool call.
+Start the MCP server with `PMITZ_MCP_READ_ONLY=true` to offer only the five tools that read. A Pmitz API key has full authority over its server, so connect the assistant to a development server, or use read-only mode. The assistant cannot change these settings, the destination or the key through a tool call.
 
 ## What the plugin needs, runs and sends
 
-The plugin contains one skill made of instructions, reference documents, example code and a Docker Compose file, and the two MCP servers described above. It has no hooks. It sends nothing to Terpomo Software unless the assistant uses a sandbox: then what it puts in the sandbox goes to Terpomo's hosted service.
+The plugin contains one skill made of instructions, reference documents, example code and a Docker Compose file, and the addresses of the two MCP servers described above. It has no hooks and starts no program on your machine. It sends nothing to Terpomo Software unless the assistant uses a sandbox: then what it puts in the sandbox goes to Terpomo's hosted service.
 
 When you ask the assistant to integrate Pmitz, the skill may have it do the following on your machine, with the tools you already have installed:
 
 - Edit your application's source code and configuration to add the Pmitz checks.
-- Run Docker Compose to start a local Pmitz server and PostgreSQL. Docker downloads the `terpomo/pmitz-remoteserver` and `postgres` images from Docker Hub.
+- Run Docker Compose to start a local Pmitz server, PostgreSQL and the Pmitz MCP server. Docker downloads the `terpomo/pmitz-remoteserver`, `postgres` and `node` images from Docker Hub, and the MCP server from npm.
 - Run Gradle for the Java examples, which downloads the Pmitz libraries from Maven Central, or Node.js 22 for the Node example.
-- Call the Pmitz server over HTTP with `curl` or your application's HTTP client. These calls send the server's API key in the `X-Api-Key` header to the Pmitz server address you configured, which is `127.0.0.1` in the bundled setup. The key is generated locally into a `.env` file you keep; it is read from the `PMITZ_API_KEY` environment variable and is not sent anywhere else.
+- Call the Pmitz server over HTTP with `curl` or your application's HTTP client. These calls send the server's API key in the `X-Api-Key` header to the Pmitz server address you configured, which is `127.0.0.1` in the bundled setup. The key is generated locally into files you keep (`.env`, `pmitz.headers` and `pmitz.local.json`) and is not sent anywhere else.
 
-The local MCP server runs as a Node.js process on your machine while the plugin is enabled. It makes HTTP requests only to the Pmitz server URL you configured, and sends the API key you configured only to that URL, in the `X-Api-Key` header. It does not log the key or return it in tool results.
+The Pmitz MCP server runs as a Node.js process that you start, in Docker or with `npx`. It makes HTTP requests only to the Pmitz server URL it was started with, and passes on the API key the assistant sends it only to that URL, in the `X-Api-Key` header. It does not store, log or return the key.
 
-Requirements depend on the path you choose: nothing for a sandbox, Docker with Compose v2 for a local server, Java 17 or newer with Gradle for the Java examples, Node.js 22 for the Node example, and Node.js 18 or newer for the local MCP server.
+Requirements depend on the path you choose: nothing for a sandbox, Docker with Compose v2 for a local server, Java 17 or newer with Gradle for the Java examples, Node.js 22 for the Node example, and Docker or Node.js 18 or newer for the local MCP server.
 
 ## Documentation, support and privacy
 

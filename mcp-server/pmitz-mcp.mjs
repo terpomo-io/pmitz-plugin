@@ -1,25 +1,28 @@
 #!/usr/bin/env node
 // Pmitz local MCP server.
 //
-// A local MCP server (stdio, JSON-RPC 2.0) that lets a coding assistant inspect and change a
-// Pmitz server through its REST API. It has no dependencies and needs Node.js 18 or newer.
+// An MCP server that lets a coding assistant inspect and change a Pmitz server through its REST API.
+// It has no dependencies and needs Node.js 18 or newer. It runs in one of two ways:
 //
-// Configuration comes from environment variables only. Tool arguments can never change the
-// destination, supply a credential, or leave read-only mode.
+//   pmitz-mcp           over stdio, started by the assistant. The API key comes from the environment.
+//   pmitz-mcp --http    over HTTP on this machine, started by you. The assistant sends the API key with
+//                       each request, in the X-Api-Key header or as a bearer token; nothing is stored.
+//
+// Tool arguments can never change the destination, supply a credential, or leave read-only mode.
 //
 //   PMITZ_BASE_URL       Base URL of the Pmitz server, for example http://127.0.0.1:8080
-//   PMITZ_API_KEY        API key of that server. Sent only in the X-Api-Key header to PMITZ_BASE_URL.
+//   PMITZ_API_KEY        API key of that server, for stdio. Sent only in the X-Api-Key header to PMITZ_BASE_URL.
 //   PMITZ_MCP_READ_ONLY  Optional. Set to "true" to offer only the tools that read.
-//
-// As a plugin option in Claude Code, the same settings arrive as CLAUDE_PLUGIN_OPTION_PMITZ_BASE_URL,
-// CLAUDE_PLUGIN_OPTION_PMITZ_API_KEY and CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY.
+//   PMITZ_MCP_PORT       Optional, for --http. Port to listen on, 8090 by default.
+//   PMITZ_MCP_HOST       Optional, for --http. Address to listen on, 127.0.0.1 by default.
 
 import { realpathSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const SERVER_NAME = 'pmitz';
-const SERVER_VERSION = '0.1.6';
+const SERVER_VERSION = '0.2.0';
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const REQUEST_TIMEOUT_MS = 15000;
 const GROUP_TYPES = ['subscriptions', 'users', 'directory-groups'];
@@ -37,23 +40,19 @@ const PRODUCT_EXAMPLE = '{"productId":"reports","features":[{"featureId":"export
 // Configuration
 // ---------------------------------------------------------------------------------------------
 
-// Each setting has a second name, the one Claude Code uses for a plugin option. Every variable is read by
-// its own name, so that what this program reads from the environment is plain to see.
+// Every setting is read by its own name, so that what this program reads from the environment is plain to see.
 const SETTINGS = {
-	PMITZ_BASE_URL: () => [process.env.PMITZ_BASE_URL, process.env.CLAUDE_PLUGIN_OPTION_PMITZ_BASE_URL],
-	PMITZ_API_KEY: () => [process.env.PMITZ_API_KEY, process.env.CLAUDE_PLUGIN_OPTION_PMITZ_API_KEY],
-	PMITZ_MCP_READ_ONLY: () => [process.env.PMITZ_MCP_READ_ONLY, process.env.CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY],
+	PMITZ_BASE_URL: () => process.env.PMITZ_BASE_URL,
+	PMITZ_API_KEY: () => process.env.PMITZ_API_KEY,
+	PMITZ_MCP_READ_ONLY: () => process.env.PMITZ_MCP_READ_ONLY,
+	PMITZ_MCP_PORT: () => process.env.PMITZ_MCP_PORT,
+	PMITZ_MCP_HOST: () => process.env.PMITZ_MCP_HOST,
 };
 
 function readSetting(name) {
-	for (const found of SETTINGS[name]()) {
-		const value = (found ?? '').trim();
-		// A host that did not fill in a placeholder passes it through literally; treat that as unset.
-		if (value && !value.startsWith('${')) {
-			return value;
-		}
-	}
-	return '';
+	const value = (SETTINGS[name]() ?? '').trim();
+	// A host that did not fill in a placeholder passes it through literally; treat that as unset.
+	return value && !value.startsWith('${') ? value : '';
 }
 
 function normalizeBaseUrl(value) {
@@ -75,10 +74,12 @@ function normalizeBaseUrl(value) {
 	return `${url.protocol}//${url.host}${path}`;
 }
 
-function loadConfig() {
+// The key comes from the environment for stdio, and from each request for HTTP.
+function loadConfig(apiKeyFromRequest) {
 	const rawBaseUrl = readSetting('PMITZ_BASE_URL');
 	const baseUrl = normalizeBaseUrl(rawBaseUrl);
-	const apiKey = readSetting('PMITZ_API_KEY');
+	const overHttp = apiKeyFromRequest !== undefined;
+	const apiKey = overHttp ? apiKeyFromRequest : readSetting('PMITZ_API_KEY');
 	const readOnly = ['1', 'true', 'yes', 'on'].includes(readSetting('PMITZ_MCP_READ_ONLY').toLowerCase());
 
 	const problems = [];
@@ -89,7 +90,9 @@ function loadConfig() {
 		problems.push('PMITZ_BASE_URL must be an http or https URL without credentials, query or fragment.');
 	}
 	if (!apiKey) {
-		problems.push('PMITZ_API_KEY is not set.');
+		problems.push(overHttp
+			? 'No API key was sent. Enter the Pmitz API key in the settings of this MCP server in your assistant.'
+			: 'PMITZ_API_KEY is not set.');
 	}
 
 	return {
@@ -811,29 +814,19 @@ function createLocalToolset(config) {
 export { ToolError, SERVER_VERSION, SUBSCRIPTION_STATUSES, GROUP_TYPES };
 
 // ---------------------------------------------------------------------------------------------
-// MCP over stdio (only when this file is run as a program)
+// MCP protocol (only when this file is run as a program)
 // ---------------------------------------------------------------------------------------------
-
-function send(message) {
-	process.stdout.write(JSON.stringify(message) + '\n');
-}
-
-function reply(id, result) {
-	send({ jsonrpc: '2.0', id, result });
-}
-
-function replyError(id, code, message) {
-	send({ jsonrpc: '2.0', id, error: { code, message } });
-}
 
 function toolResult(value, isError) {
 	const text = (typeof value === 'string') ? value : JSON.stringify(value, null, 2);
 	return { content: [{ type: 'text', text }], isError };
 }
 
-async function handle(message) {
+// Answers one JSON-RPC message with the given toolset. Returns the response, or null for a notification.
+async function answer(message, toolset) {
 	const { id, method, params } = message;
 	const isRequest = id !== undefined && id !== null;
+	const result = (value) => (isRequest ? { jsonrpc: '2.0', id, result: value } : null);
 
 	switch (method) {
 		case 'initialize': {
@@ -841,7 +834,7 @@ async function handle(message) {
 			const protocolVersion = SUPPORTED_PROTOCOL_VERSIONS.includes(requested)
 				? requested
 				: SUPPORTED_PROTOCOL_VERSIONS[0];
-			reply(id, {
+			return result({
 				protocolVersion,
 				capabilities: { tools: {} },
 				serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
@@ -849,41 +842,39 @@ async function handle(message) {
 					+ 'pmitz_connection_status first to see which server it is. The tools that change the server '
 					+ 'act on real data: confirm with the user before using them.',
 			});
-			return;
 		}
 		case 'ping':
-			reply(id, {});
-			return;
+			return result({});
 		case 'tools/list':
-			reply(id, { tools: toolset.listTools() });
-			return;
+			return result({ tools: toolset.listTools() });
 		case 'tools/call': {
 			try {
-				const result = await toolset.callTool(params?.name, params?.arguments ?? {});
-				reply(id, toolResult(result, result?.ok === false));
+				const outcome = await toolset.callTool(params?.name, params?.arguments ?? {});
+				return result(toolResult(outcome, outcome?.ok === false));
 			}
 			catch (error) {
 				if (error instanceof ToolError) {
-					reply(id, toolResult(error.message, true));
+					return result(toolResult(error.message, true));
 				}
-				else {
-					process.stderr.write(`pmitz-mcp: unexpected error in ${params?.name}: ${error?.message}\n`);
-					reply(id, toolResult('This MCP server hit an unexpected error.', true));
-				}
+				process.stderr.write(`pmitz-mcp: unexpected error in ${params?.name}: ${error?.message}\n`);
+				return result(toolResult('This MCP server hit an unexpected error.', true));
 			}
-			return;
 		}
 		default:
-			if (isRequest) {
-				replyError(id, -32601, `Method not found: ${method}`);
-			}
+			return isRequest ? { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } } : null;
 	}
 }
 
-let toolset;
+function isMessage(message) {
+	return message !== null && typeof message === 'object' && typeof message.method === 'string';
+}
 
+const PARSE_ERROR = { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } };
+
+// Over stdio: one JSON message per line, started by the assistant.
 function startStdio() {
-	toolset = createLocalToolset(loadConfig());
+	const toolset = createLocalToolset(loadConfig());
+	const send = (message) => process.stdout.write(JSON.stringify(message) + '\n');
 	const pending = new Set();
 	const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
 
@@ -896,14 +887,14 @@ function startStdio() {
 			message = JSON.parse(line);
 		}
 		catch {
-			replyError(null, -32700, 'Parse error');
+			send(PARSE_ERROR);
 			return;
 		}
-		if (message === null || typeof message !== 'object' || typeof message.method !== 'string') {
+		if (!isMessage(message)) {
 			// Responses to requests this server never sends, or malformed input: nothing to do.
 			return;
 		}
-		const task = handle(message).finally(() => pending.delete(task));
+		const task = answer(message, toolset).then((response) => response && send(response)).finally(() => pending.delete(task));
 		pending.add(task);
 	});
 
@@ -911,6 +902,83 @@ function startStdio() {
 		await Promise.allSettled([...pending]);
 		process.exit(0);
 	});
+}
+
+// Over HTTP: started by a person next to their Pmitz server. The assistant sends the API key with each
+// request, so this process keeps no key. It listens on this machine only unless PMITZ_MCP_HOST says otherwise.
+const HTTP_BODY_LIMIT = 1024 * 1024;
+const LOCAL_ORIGINS = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+
+function keyOf(request) {
+	const bearer = /^Bearer\s+(.+)$/i.exec(String(request.headers.authorization ?? ''));
+	const key = String(request.headers['x-api-key'] ?? bearer?.[1] ?? '').trim();
+	return key.startsWith('${') ? '' : key;
+}
+
+function startHttp() {
+	const port = Number(readSetting('PMITZ_MCP_PORT') || 8090);
+	const host = readSetting('PMITZ_MCP_HOST') || '127.0.0.1';
+	const sendJson = (response, status, body) => {
+		response.writeHead(status, { 'content-type': 'application/json' });
+		response.end(body === undefined ? '' : JSON.stringify(body));
+	};
+
+	const server = createServer(async (request, response) => {
+		const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+		if (path === '/health') {
+			sendJson(response, 200, { ok: true, version: SERVER_VERSION });
+			return;
+		}
+		if (path !== '/mcp') {
+			sendJson(response, 404, { error: 'The MCP address of this server is /mcp.' });
+			return;
+		}
+		// A web page in a browser must not be able to reach a server on this machine.
+		if (request.headers.origin && !LOCAL_ORIGINS.test(request.headers.origin)) {
+			sendJson(response, 403, { error: 'Requests from this origin are refused.' });
+			return;
+		}
+		if (request.method !== 'POST') {
+			response.writeHead(405, { allow: 'POST' });
+			response.end();
+			return;
+		}
+		let text = '';
+		for await (const chunk of request) {
+			text += chunk;
+			if (text.length > HTTP_BODY_LIMIT) {
+				sendJson(response, 413, { error: 'The request is too large.' });
+				return;
+			}
+		}
+		let message;
+		try {
+			message = JSON.parse(text);
+		}
+		catch {
+			sendJson(response, 400, PARSE_ERROR);
+			return;
+		}
+		if (!isMessage(message)) {
+			response.writeHead(202);
+			response.end();
+			return;
+		}
+		const reply = await answer(message, createLocalToolset(loadConfig(keyOf(request))));
+		if (reply === null) {
+			response.writeHead(202);
+			response.end();
+			return;
+		}
+		sendJson(response, 200, reply);
+	});
+
+	server.listen(port, host, () => {
+		process.stderr.write(`pmitz-mcp ${SERVER_VERSION} listening on http://${host}:${server.address().port}/mcp\n`);
+	});
+	for (const signal of ['SIGINT', 'SIGTERM']) {
+		process.on(signal, () => server.close(() => process.exit(0)));
+	}
 }
 
 function runAsProgram() {
@@ -923,5 +991,10 @@ function runAsProgram() {
 }
 
 if (runAsProgram()) {
-	startStdio();
+	if (process.argv.includes('--http')) {
+		startHttp();
+	}
+	else {
+		startStdio();
+	}
 }

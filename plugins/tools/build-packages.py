@@ -67,7 +67,7 @@ manifest['mcpServers'] = './.mcp.json'
 if args.demo_url:
     manifest['extensions']['com.openai']['review']['demo_recording_url'] = args.demo_url
 
-# Only the hosted MCP: OpenAI's directory refuses a command (stdio) MCP server.
+# Only the hosted MCP: the directory package leaves out the MCP server for the developer's own Pmitz.
 mcp = json.loads((plugin / 'codex-mcp.json').read_text())
 mcp = {'mcpServers': {'pmitz-sandbox': {'url': mcp['mcpServers']['pmitz-sandbox']['url']}}}
 
@@ -78,17 +78,17 @@ readme, count = re.subn(r'## Your own server: the local MCP server\n.*?(?=## Wha
 assert count == 1
 readme = replace_once(readme, 'The other tools are the ones of the local MCP server, with that key added, plus `pmitz_sandbox_status` and `pmitz_export_plans`.',
                       'The other tools check access and limits, manage products and subscriptions, record usage, and export the plans.')
-readme = replace_once(readme, 'and the two MCP servers described above.', 'and the MCP server described above.')
-readme, count = re.subn(r'The local MCP server runs as a Node\.js process.*?\n\n', '', readme, flags=re.S)
+readme = replace_once(readme, 'and the addresses of the two MCP servers described above.', 'and the address of the MCP server described above.')
+readme, count = re.subn(r'The Pmitz MCP server runs as a Node\.js process.*?\n\n', '', readme, flags=re.S)
 assert count == 1
-readme = replace_once(readme, 'Node.js 22 for the Node example, and Node.js 18 or newer for the local MCP server.',
+readme = replace_once(readme, 'Node.js 22 for the Node example, and Docker or Node.js 18 or newer for the local MCP server.',
                       'and Node.js 22 for the Node example.')
 assert 'connector' not in readme.lower(), [l for l in readme.splitlines() if 'connector' in l.lower()]
 
 skill = (plugin / 'skills' / 'pmitz' / 'SKILL.md').read_text()
 skill, count = re.subn(
-    r' When the local Pmitz MCP tools are available.*?Without them, use the REST calls in the references\.',
-    ' Work on it with the REST calls in the references. It holds real data, so confirm with the developer before creating or removing anything, and prefer a development server.',
+    r', which also start the Pmitz MCP server beside it\. When the local Pmitz MCP tools are available.*?Without them, use the REST calls in the references\.',
+    '. Work on it with the REST calls in the references. It holds real data, so confirm with the developer before creating or removing anything, and prefer a development server.',
     skill, flags=re.S)
 assert count == 1
 assert 'connector' not in skill.lower() and 'pmitz_connection_status' not in skill

@@ -12,10 +12,10 @@ In the developer's app, use its configured DataSource and migrations. Build the 
 
 ## Provision the REST server for Java or any other backend
 
-Start the server with [Docker Compose](docker-start.md). For this example, use a fresh development catalog and load the base URL and API key into the shell as described there. From the exports example directory, run once:
+Start the server with [Docker Compose](docker-start.md). For this example, use a fresh development catalog. From the exports example directory, with `PMITZ_BASE_URL` set as described there and the three settings files of that instance copied or linked here, run once:
 
 ```bash
-api=(curl -fsS -H "X-Api-Key: $PMITZ_API_KEY" -H 'Content-Type: application/json')
+api=(curl -fsS -H @pmitz.headers -H 'Content-Type: application/json')
 "${api[@]}" "$PMITZ_BASE_URL/products" --data-binary @product.json
 for plan in basic viewer; do
   "${api[@]}" "$PMITZ_BASE_URL/subscriptions" \
@@ -30,18 +30,22 @@ Use the same server for the application calls below. The command-line argument s
 Use the `pmitz-core` and `pmitz-remoteclient` artifacts at the selected Maven version. Build a reusable PmitzHttpClient with the server URL and API-key provider. The example passes a subscription to verifyLimits, reads the decision, then calls recordOrReduce once before returning the CSV. It handles a refused write separately from an unavailable server. Run:
 
 ```bash
-gradle -q :remote:run --args='basic-workspace'
+(set -a; . ./.env; set +a; gradle -q :remote:run --args='basic-workspace')
 ```
+
+The Java client's API-key provider reads the key from the environment, which the line above fills from `.env` for that one command.
 
 It prints a CSV on success, “Quota exhausted” at capacity, or “Plan excludes exports” for the Viewer workspace. [Java client code](../assets/exports/remote/src/main/java/RemoteExports.java)
 
 ## Non-Java application calling the server
 
-Use the backend’s HTTP client. The [Node.js example](../assets/exports/exports.mjs) uses built-in fetch and runs with Node 22. Its exportCsv function takes a trusted workspace ID, checks the feature and quota, records one unit and returns the application response. The same API contract applies to Python, Go and other HTTP clients.
+Use the backend’s HTTP client. The [Node.js example](../assets/exports/exports.mjs) uses built-in fetch and runs with Node 22. Its exportCsv function takes a trusted workspace ID and the server settings, checks the feature and quota, records one unit and returns the application response. The same API contract applies to Python, Go and other HTTP clients.
 
 ```bash
-node exports.mjs basic-workspace
+node exports.mjs basic-workspace pmitz.local.json
 ```
+
+The second argument is the settings file with `baseUrl` and `apiKey`. In the developer's backend, pass the same two values from its own configuration.
 
 The example maps a plan denial to application HTTP 403 and a quota refusal to 429. Unexpected service failures raise an error so the handler can withhold the export. Keep the Pmitz API key on the backend. [HTTP routes and payloads](rest.md)
 
