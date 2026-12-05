@@ -42,7 +42,7 @@ For production, run Pmitz on your own server from the Docker image.
 
 ## Your own server: the local MCP server
 
-The plugin includes a small MCP server, `pmitz-local` (`server/pmitz-mcp.mjs`), that the assistant starts on your machine. It lets the assistant look at and change one Pmitz server that you choose. It needs Node.js 18 or newer and has no other dependencies. The skill works without it. The same MCP server is published on npm as `@terpomosoft/pmitz-mcp`.
+The plugin includes a small MCP server, `pmitz-local` (`server/pmitz-mcp.mjs`), that the assistant starts on your machine. It lets the assistant look at and change one Pmitz server that you choose. It needs Node.js 18 or newer and has no other dependencies. The skill works without it.
 
 | Tool | What it does |
 |---|---|
@@ -70,7 +70,7 @@ When you ask the assistant to integrate Pmitz, the skill may have it do the foll
 - Edit your application's source code and configuration to add the Pmitz checks.
 - Run Docker Compose to start a local Pmitz server and PostgreSQL. Docker downloads the `terpomo/pmitz-remoteserver` and `postgres` images from Docker Hub.
 - Run Gradle for the Java examples, which downloads the Pmitz libraries from Maven Central, or Node.js 22 for the Node example.
-- Call the Pmitz server over HTTP with `curl` or your application's HTTP client. These calls send the server's API key in the `X-Api-Key` header to the Pmitz server address you configured, which is `127.0.0.1` in the bundled setup. The key is generated locally into a `.env` file you keep; it is read from the `PMITZ_API_KEY` environment variable and is not sent anywhere else.
+- Call the Pmitz server over HTTP with `curl` or your application's HTTP client. These calls send the server's API key in the `X-Api-Key` header to the Pmitz server address you configured, which is `127.0.0.1` in the bundled setup. The Docker setup writes private settings files for the server and client. The backend authenticates only to the Pmitz server you configure.
 
 The local MCP server runs as a Node.js process on your machine while the plugin is enabled. It makes HTTP requests only to the Pmitz server URL you configured, and sends the API key you configured only to that URL, in the `X-Api-Key` header. It does not log the key or return it in tool results.
 

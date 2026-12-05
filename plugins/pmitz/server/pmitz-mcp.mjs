@@ -4,15 +4,8 @@
 // A local MCP server (stdio, JSON-RPC 2.0) that lets a coding assistant inspect and change a
 // Pmitz server through its REST API. It has no dependencies and needs Node.js 18 or newer.
 //
-// Configuration comes from environment variables only. Tool arguments can never change the
-// destination, supply a credential, or leave read-only mode.
-//
-//   PMITZ_BASE_URL       Base URL of the Pmitz server, for example http://127.0.0.1:8080
-//   PMITZ_API_KEY        API key of that server. Sent only in the X-Api-Key header to PMITZ_BASE_URL.
-//   PMITZ_MCP_READ_ONLY  Optional. Set to "true" to offer only the tools that read.
-//
-// As a plugin option in Claude Code, the same settings arrive as CLAUDE_PLUGIN_OPTION_PMITZ_BASE_URL,
-// CLAUDE_PLUGIN_OPTION_PMITZ_API_KEY and CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY.
+// The plugin supplies a settings-file path and an optional read-only switch.
+// The private file contains the REST URL and API key. Tool arguments cannot change either.
 
 import { realpathSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -37,8 +30,6 @@ const PRODUCT_EXAMPLE = '{"productId":"reports","features":[{"featureId":"export
 // Configuration
 // ---------------------------------------------------------------------------------------------
 
-// Each setting has a second name, the one Claude Code uses for a plugin option. Every variable is read by
-// its own name, so that what this program reads from the environment is plain to see.
 // The connection settings come from the settings file of the Pmitz server, the one its Docker setup writes.
 import { readFileSync } from 'node:fs';
 
