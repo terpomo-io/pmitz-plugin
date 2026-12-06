@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.terpomo-io/pmitz",
+  "title": "Pmitz sandbox",
+  "description": "Try subscription plans, feature access and usage limits in a Pmitz sandbox, with no account.",
+  "version": "0.1.14",
+  "websiteUrl": "https://terpomosoft.com/pmitz/",
+  "repository": {
+    "url": "https://github.com/terpomo-io/pmitz-plugin",
+    "source": "github",
+    "subfolder": "hosted-mcp"
+  },
+  "icons": [
+    {
+      "src": "https://pmitz-mcp.web.app/icon.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://pmitz-mcp.web.app/mcp"
+    }
+  ]
+}

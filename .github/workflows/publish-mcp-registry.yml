@@ -1,0 +1,22 @@
+name: Publish to the MCP registry
+on:
+  push:
+    branches: [mcp-registry]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+      - name: Validate
+        run: ./mcp-publisher validate hosted-mcp/server.json
+      - name: Publish
+        working-directory: hosted-mcp
+        run: |
+          ../mcp-publisher login github-oidc
+          ../mcp-publisher publish
