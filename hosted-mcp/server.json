@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.terpomo-io/pmitz",
-  "title": "Pmitz sandbox",
-  "description": "Try subscription plans, feature access and usage limits in a Pmitz sandbox, with no account.",
-  "version": "0.1.14",
+  "title": "Pmitz",
+  "description": "Subscription plans, feature access and usage limits with Pmitz: a sandbox, or your own server.",
+  "version": "0.2.1",
   "websiteUrl": "https://terpomosoft.com/pmitz/",
   "repository": {
     "url": "https://github.com/terpomo-io/pmitz-plugin",
@@ -14,13 +14,46 @@
     {
       "src": "https://pmitz-mcp.web.app/icon.png",
       "mimeType": "image/png",
-      "sizes": ["512x512"]
+      "sizes": [
+        "512x512"
+      ]
     }
   ],
   "remotes": [
     {
       "type": "streamable-http",
       "url": "https://pmitz-mcp.web.app/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@terpomosoft/pmitz-mcp",
+      "version": "0.2.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "PMITZ_BASE_URL",
+          "description": "Base URL of your own Pmitz server, for example http://127.0.0.1:8080",
+          "isRequired": true,
+          "format": "string"
+        },
+        {
+          "name": "PMITZ_API_KEY",
+          "description": "API key of that Pmitz server. It is sent only to that URL.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "PMITZ_MCP_READ_ONLY",
+          "description": "Set to true to offer only the tools that read.",
+          "format": "boolean",
+          "default": "false"
+        }
+      ]
     }
   ]
 }
