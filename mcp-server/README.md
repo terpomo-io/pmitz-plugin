@@ -5,7 +5,7 @@ A local MCP server that lets a coding assistant read and change your own [Pmitz]
 ## Over HTTP, started by you
 
 ```bash
-PMITZ_BASE_URL=http://127.0.0.1:8080 npx -y @terpomosoft/pmitz-mcp@0.2.0 --http
+PMITZ_BASE_URL=http://127.0.0.1:8080 npx -y @terpomosoft/pmitz-mcp@0.2.1 --http
 ```
 
 It listens at `http://127.0.0.1:8090/mcp`. The assistant sends the API key of your Pmitz server with each request, in the `X-Api-Key` header or as a bearer token. The MCP server keeps no key and passes it only to `PMITZ_BASE_URL`. The [Pmitz plugin](https://github.com/terpomo-io/pmitz-plugin/tree/main/plugins/pmitz#your-own-server-the-local-mcp-server) for Claude Code and Codex connects to this address, and its Docker setup starts this server for you.
@@ -13,8 +13,8 @@ It listens at `http://127.0.0.1:8090/mcp`. The assistant sends the API key of yo
 ## Over stdio, started by the assistant
 
 ```bash
-codex mcp add pmitz-local -- npx -y @terpomosoft/pmitz-mcp@0.2.0
-claude mcp add pmitz-local -- npx -y @terpomosoft/pmitz-mcp@0.2.0
+codex mcp add pmitz-local -- npx -y @terpomosoft/pmitz-mcp@0.2.1
+claude mcp add pmitz-local -- npx -y @terpomosoft/pmitz-mcp@0.2.1
 ```
 
 Here the API key comes from the environment the assistant starts from.

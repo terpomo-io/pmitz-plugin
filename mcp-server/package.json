@@ -1,6 +1,7 @@
 {
   "name": "@terpomosoft/pmitz-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "mcpName": "io.github.terpomo-io/pmitz",
   "description": "Local MCP server for Pmitz: lets a coding assistant read and change your own Pmitz server, over stdio or HTTP.",
   "keywords": [
     "mcp",
