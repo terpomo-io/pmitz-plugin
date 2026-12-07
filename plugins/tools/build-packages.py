@@ -97,6 +97,9 @@ openai = []
 for arcname, data in full:
     if arcname.startswith(('.claude-plugin/', 'server/')):
         continue
+    if arcname in ('plugin.json', 'mcp.json'):
+        # The Agent Plugins manifest and its MCP file name the local MCP server.
+        continue
     if arcname == '.codex-plugin/plugin.json':
         data = (json.dumps(manifest, indent=2) + '\n').encode()
     if arcname == 'codex-mcp.json':

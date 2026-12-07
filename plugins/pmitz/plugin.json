@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pmitz",
+  "version": "0.1.2",
+  "description": "Add subscription plans, feature access and usage limits to an application with Pmitz, on your own server or in a sandbox.",
+  "author": {
+    "name": "Terpomo Software",
+    "email": "contact@terpomosoft.com",
+    "url": "https://terpomosoft.com/"
+  },
+  "homepage": "https://terpomosoft.com/pmitz/",
+  "repository": "https://github.com/terpomo-io/pmitz-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "pmitz",
+    "subscriptions",
+    "entitlements",
+    "usage-limits",
+    "feature-gating",
+    "java",
+    "rest"
+  ]
+}

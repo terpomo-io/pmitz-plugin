@@ -21,7 +21,7 @@ export PMITZ_BASE_URL="http://127.0.0.1:8080"
 curl -fsS "$PMITZ_BASE_URL/actuator/health"
 ```
 
-For connected operations, configure the local plugin with the absolute path to the private pmitz.local.json file. Claude starts its Node connector over stdio. The connector then calls the REST server configured in that file.
+For connected operations, configure the local plugin with the absolute path to the private pmitz.local.json file. Claude starts its Node connector over stdio. The connector then calls the REST server configured in that file. In a host without plugin options, such as GitHub Copilot CLI, call `pmitz_connection_status`: it names the path the connector reads, and copying pmitz.local.json there, readable only by the user, connects it.
 
 ## Verify the first authenticated action
 

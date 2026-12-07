@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "pmitz-local": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/server/pmitz-mcp.mjs"
+      ]
+    },
+    "pmitz-sandbox": {
+      "type": "streamable-http",
+      "url": "https://pmitz-mcp.web.app/mcp"
+    }
+  }
+}

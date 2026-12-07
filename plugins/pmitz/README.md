@@ -1,6 +1,6 @@
 # Pmitz
 
-Use this plugin in Claude Code or Codex to add [Pmitz](https://terpomosoft.com/pmitz/) to an application: subscription plans that decide which features a customer can use and how much of each. It covers embedded Java and the Pmitz REST API.
+Use this plugin in Claude Code, Codex or GitHub Copilot CLI to add [Pmitz](https://terpomosoft.com/pmitz/) to an application: subscription plans that decide which features a customer can use and how much of each. It covers embedded Java and the Pmitz REST API.
 
 It includes the Pmitz skill, a Docker Compose template, runnable application examples and two MCP servers: `pmitz-sandbox`, which creates a Pmitz sandbox in Terpomo's cloud, and `pmitz-local`, which works on your own Pmitz server.
 
@@ -23,6 +23,16 @@ codex --enable plugins plugin marketplace add /absolute/path/to/pmitz-marketplac
 codex --enable plugins plugin add pmitz@terpomo-pmitz
 codex --enable plugins plugin list --marketplace terpomo-pmitz
 ```
+
+**GitHub Copilot CLI**
+
+```bash
+copilot plugin marketplace add terpomo-io/pmitz-plugin
+copilot plugin install pmitz@terpomo-pmitz
+copilot plugin list
+```
+
+This installs from GitHub; a path to the extracted directory works too.
 
 Start a new session after installing. If plugins are disabled in your Codex profile, launch that session with `codex --enable plugins`.
 
@@ -55,9 +65,9 @@ The plugin includes a small MCP server, `pmitz-local` (`server/pmitz-mcp.mjs`), 
 | `pmitz_create_subscription`, `pmitz_update_subscription_status` | Creates a subscription or changes its status |
 | `pmitz_record_usage`, `pmitz_reduce_usage` | Records or subtracts usage |
 
-The first five tools only read. The others change the server. Claude Code and Codex ask you before running a tool that changes something.
+The first five tools only read. The others change the server. Claude Code, Codex and Copilot CLI ask you before running a tool that changes something.
 
-Configure the absolute path to your private `pmitz.local.json` file and, optionally, read-only mode. The file contains the REST server URL and API key and must be readable only by the user. In Claude Code, choose the file using `/plugin configure pmitz`. In Codex, set `CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE` to its path before launch. The host starts the bundled Node process over stdio. Only the settings-file path is passed to the connector; the API key stays out of its environment and process arguments.
+Configure the absolute path to your private `pmitz.local.json` file and, optionally, read-only mode. The file contains the REST server URL and API key and must be readable only by the user. In Claude Code, choose the file using `/plugin configure pmitz`. In Codex, set `CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE` to its path before launch. Copilot CLI has no plugin options: there the server reads `pmitz.local.json` from the data directory Copilot keeps for the plugin, and `pmitz_connection_status` names that path, so copy the file there. The host starts the bundled Node process over stdio. Only the settings-file path is passed to the connector; the API key stays out of its environment and process arguments.
 
 Turn on read-only mode to offer only the five tools that read. A Pmitz API key has full authority over its server, so connect the assistant to a development server, or use read-only mode. The assistant cannot change these settings, the destination or the key through a tool call.
 

@@ -127,7 +127,7 @@ console.log('1. Not configured');
 	const tools = await client.tools();
 	check('all 11 tools are listed', tools.length === 11, `(${tools.length})`);
 	const status = await client.call('pmitz_connection_status');
-	check('status reports missing settings', status.data.configurationProblems?.length === 2);
+	check('status reports missing settings', status.data.configurationProblems?.length === 3);
 	const read = await client.call('pmitz_find_subscription', { subscriptionId: 'x' });
 	check('read tool refuses when not configured', read.isError && /not configured/.test(read.text));
 	await client.stop();

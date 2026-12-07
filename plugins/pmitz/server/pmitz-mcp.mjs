@@ -4,15 +4,17 @@
 // A local MCP server (stdio, JSON-RPC 2.0) that lets a coding assistant inspect and change a
 // Pmitz server through its REST API. It has no dependencies and needs Node.js 18 or newer.
 //
-// The plugin supplies a settings-file path and an optional read-only switch.
-// The private file contains the REST URL and API key. Tool arguments cannot change either.
+// The plugin supplies a settings-file path and an optional read-only switch. A host without plugin
+// options reads the file from the plugin's data directory instead. The private file contains the REST
+// URL and API key. Tool arguments cannot change either.
 
 import { realpathSync } from 'node:fs';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const SERVER_NAME = 'pmitz';
-const SERVER_VERSION = '0.1.6';
+const SERVER_VERSION = '0.1.7';
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const REQUEST_TIMEOUT_MS = 15000;
 const GROUP_TYPES = ['subscriptions', 'users', 'directory-groups'];
@@ -33,9 +35,20 @@ const PRODUCT_EXAMPLE = '{"productId":"reports","features":[{"featureId":"export
 // The connection settings come from the settings file of the Pmitz server, the one its Docker setup writes.
 import { readFileSync } from 'node:fs';
 
+// The path chosen in the plugin options, or pmitz.local.json in the data directory the host keeps for
+// this plugin (PLUGIN_DATA), for hosts that have no plugin options.
+function settingsFilePath() {
+	const chosen = (process.env.CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE ?? '').trim();
+	if (chosen && !chosen.startsWith('${')) {
+		return chosen;
+	}
+	const dataDirectory = (process.env.PLUGIN_DATA ?? '').trim();
+	return dataDirectory ? join(dataDirectory, 'pmitz.local.json') : '';
+}
+
 function settingsFile() {
 	try {
-		return JSON.parse(readFileSync(process.env.CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE, 'utf8'));
+		return JSON.parse(readFileSync(settingsFilePath(), 'utf8'));
 	}
 	catch {
 		return {};
@@ -85,13 +98,20 @@ function loadConfig() {
 
 	const problems = [];
 	if (!rawBaseUrl) {
-		problems.push('PMITZ_BASE_URL is not set.');
+		problems.push('The server URL (baseUrl) is not set.');
 	}
 	else if (!baseUrl) {
-		problems.push('PMITZ_BASE_URL must be an http or https URL without credentials, query or fragment.');
+		problems.push('The server URL (baseUrl) must be an http or https URL without credentials, query or fragment.');
 	}
 	if (!apiKey) {
-		problems.push('PMITZ_API_KEY is not set.');
+		problems.push('The API key (apiKey) is not set.');
+	}
+
+	if (problems.length > 0) {
+		const path = settingsFilePath();
+		problems.push(path
+			? `These settings are read from the private settings file ${path}, with baseUrl and apiKey.`
+			: 'Choose the private settings file of the Pmitz server in the plugin options.');
 	}
 
 	return {
@@ -771,7 +791,7 @@ export function createToolset(context) {
 		return HANDLERS[name](args);
 	}
 
-	return { listTools, callTool };
+	return { listTools, callTool, unconfigured: problems.length > 0 };
 }
 
 // The toolset for the server named in the environment: what the stdio MCP server offers.
@@ -861,6 +881,10 @@ async function handle(message) {
 			return;
 		case 'tools/call': {
 			try {
+				if (toolset.unconfigured) {
+					// The settings file may have been written since the server started.
+					toolset = createLocalToolset(loadConfig());
+				}
 				const result = await toolset.callTool(params?.name, params?.arguments ?? {});
 				reply(id, toolResult(result, result?.ok === false));
 			}
