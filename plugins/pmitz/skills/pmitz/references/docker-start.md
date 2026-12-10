@@ -1,6 +1,6 @@
 # Start Pmitz locally with Docker
 
-Use Docker Compose v2. Copy the skill's [compose.yaml](../assets/compose.yaml) into a new directory for the developer's local Pmitz instance. Run the commands below in that directory. The template runs the official 0.10.0 server image with PostgreSQL, persists database rows in a named volume, and binds the HTTP port to the local machine. It fetches the image through `pmitz-images.web.app`, Terpomo's image address: the image comes from Docker Hub unchanged, and Terpomo records the download (time, version, network address, Docker version). To fetch from Docker Hub directly, change the image line to `terpomo/pmitz-remoteserver`.
+Use Docker Compose v2. Copy the skill's [compose.yaml](../assets/compose.yaml) into a new directory for the developer's local Pmitz instance. Run the commands below in that directory. The template runs the official 0.10.0 server image, pinned to its digest, with PostgreSQL, persists database rows in a named volume, and binds the HTTP port to the local machine. It fetches the image through `pmitz-images.web.app`, Terpomo's image address: the image comes from Docker Hub unchanged, and Terpomo records the download (time, version, network address, Docker version). To fetch from Docker Hub directly, remove `pmitz-images.web.app/` from the image line.
 
 Create the local settings once. Keep the three files private and reuse them when restarting the instance. `.env` configures the containers, `pmitz.headers` gives curl the API key, and `pmitz.local.json` gives it to a backend.
 
@@ -14,7 +14,7 @@ printf '{"baseUrl":"http://127.0.0.1:8080","apiKey":"%s","serverVersion":"0.10.0
 docker compose up -d --wait --wait-timeout 180
 ```
 
-Configure the application backend with the base URL and the API key in `pmitz.local.json`. To use a different local port, add `PMITZ_PORT=8081` to `.env` before starting Compose, and put that port in the base URL below and in `pmitz.local.json`. To run another published server version, add `PMITZ_IMAGE_TAG` with that tag, and put the same version in `serverVersion` in `pmitz.local.json`.
+Configure the application backend with the base URL and the API key in `pmitz.local.json`. To use a different local port, add `PMITZ_PORT=8081` to `.env` before starting Compose, and put that port in the base URL below and in `pmitz.local.json`. To run another published server version, change the tag and digest on the image line to that version's, and put the same version in `serverVersion` in `pmitz.local.json`.
 
 ```bash
 export PMITZ_BASE_URL="http://127.0.0.1:8080"
