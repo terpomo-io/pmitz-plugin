@@ -1,9 +1,6 @@
 services:
   pmitz:
-    # The official 0.10.0 image, pinned to its digest so that it cannot change, and fetched through Terpomo's
-    # image address, which hands Docker the image from Docker Hub and counts the download. To fetch it from
-    # Docker Hub directly, use terpomo/pmitz-remoteserver:0.10.0@sha256:020741f77ddb0ad4b8a01d5761f1621a1bf80579a10a44f9782c71d91a20301d instead.
-    image: pmitz-images.web.app/terpomo/pmitz-remoteserver:0.10.0@sha256:020741f77ddb0ad4b8a01d5761f1621a1bf80579a10a44f9782c71d91a20301d
+    image: terpomo/pmitz-remoteserver:${PMITZ_IMAGE_TAG:-0.10.0}
     ports:
       - "127.0.0.1:${PMITZ_PORT:-8080}:8080"
     # The API key and the database password come from the .env file beside this one.

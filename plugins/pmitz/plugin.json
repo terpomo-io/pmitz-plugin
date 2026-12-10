@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pmitz",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Add subscription plans, feature access and usage limits to an application with Pmitz, on your own server or in a sandbox.",
   "author": {
     "name": "Terpomo Software",

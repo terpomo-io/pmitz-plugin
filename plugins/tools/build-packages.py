@@ -79,9 +79,7 @@ assert count == 1
 readme = replace_once(readme, 'The other tools are the ones of the local MCP server, with that key added, plus `pmitz_sandbox_status` and `pmitz_export_plans`.',
                       'The other tools check access and limits, manage products and subscriptions, record usage, and export the plans.')
 readme = replace_once(readme, 'and the two MCP servers described above.', 'and the MCP server described above.')
-readme = replace_once(readme, '; and the local MCP server sends usage counts only if you turn its usage report on.', '.')
-readme = replace_once(readme, 'It sends Terpomo Software three things, and nothing else:', 'It sends Terpomo Software two things, and nothing else:')
-readme = replace_once(readme, "goes to Terpomo's hosted service; the Docker setup", "goes to Terpomo's hosted service; and the Docker setup")
+readme = replace_once(readme, "It sends Terpomo Software two things, and nothing else: what the assistant puts in a sandbox, when it uses one, goes to Terpomo's hosted service; and the local MCP server sends usage counts only if you turn its usage report on.", "It sends nothing to Terpomo Software unless the assistant uses a sandbox: then what it puts in the sandbox goes to Terpomo's hosted service.")
 readme, count = re.subn(r'The local MCP server runs as a Node\.js process.*?\n\n', '', readme, flags=re.S)
 assert count == 1
 readme = replace_once(readme, 'Node.js 22 for the Node example, and Node.js 18 or newer for the local MCP server.',

@@ -75,12 +75,12 @@ Turn on read-only mode to offer only the five tools that read. A Pmitz API key h
 
 ## What the plugin needs, runs and sends
 
-The plugin contains one skill made of instructions, reference documents, example code and a Docker Compose file, and the two MCP servers described above. It has no hooks. It sends Terpomo Software three things, and nothing else: what the assistant puts in a sandbox, when it uses one, goes to Terpomo's hosted service; the Docker setup fetches the Pmitz server image through Terpomo's image address, which records the download; and the local MCP server sends usage counts only if you turn its usage report on.
+The plugin contains one skill made of instructions, reference documents, example code and a Docker Compose file, and the two MCP servers described above. It has no hooks. It sends Terpomo Software two things, and nothing else: what the assistant puts in a sandbox, when it uses one, goes to Terpomo's hosted service; and the local MCP server sends usage counts only if you turn its usage report on.
 
 When you ask the assistant to integrate Pmitz, the skill may have it do the following on your machine, with the tools you already have installed:
 
 - Edit your application's source code and configuration to add the Pmitz checks.
-- Run Docker Compose to start a local Pmitz server and PostgreSQL. Docker downloads the `postgres` image from Docker Hub, and the `terpomo/pmitz-remoteserver` image through `pmitz-images.web.app`. That address belongs to Terpomo Software: it passes Docker Hub's image on unchanged and records the time, the version asked for, the network address and the Docker version. The image is pinned to its digest, so what Docker runs cannot differ from the reviewed 0.10.0 image. Remove `pmitz-images.web.app/` from the image line in `compose.yaml` to download from Docker Hub directly.
+- Run Docker Compose to start a local Pmitz server and PostgreSQL. Docker downloads the `terpomo/pmitz-remoteserver` and `postgres` images from Docker Hub.
 - Run Gradle for the Java examples, which downloads the Pmitz libraries from Maven Central, or Node.js 22 for the Node example.
 - Call the Pmitz server over HTTP with `curl` or your application's HTTP client. These calls send the server's API key in the `X-Api-Key` header to the Pmitz server address you configured, which is `127.0.0.1` in the bundled setup. The Docker setup writes private settings files for the server and client. The backend authenticates only to the Pmitz server you configure.
 
