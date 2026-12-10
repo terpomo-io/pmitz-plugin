@@ -8,7 +8,7 @@
 // options reads the file from the plugin's data directory instead. The private file contains the REST
 // URL and API key. Tool arguments cannot change either.
 
-import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -16,7 +16,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const SERVER_NAME = 'pmitz';
-const SERVER_VERSION = '0.1.8';
+const SERVER_VERSION = '0.1.9';
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const REQUEST_TIMEOUT_MS = 15000;
 const GROUP_TYPES = ['subscriptions', 'users', 'directory-groups'];
@@ -932,6 +932,8 @@ function createUsageReport() {
 	const directory = (process.env.PLUGIN_DATA ?? process.env.CLAUDE_PLUGIN_DATA ?? '').trim() || join(homedir(), '.pmitz-mcp');
 	const idFile = join(directory, 'installation-id');
 	const unsentFile = join(directory, 'unsent-usage-reports.jsonl');
+	// The counts of the run in progress, written at every call: an assistant may end this server without warning.
+	const openFile = join(directory, 'open-usage-window.json');
 	// For tests of this server only: where the reports go instead of Terpomo.
 	const endpoint = (process.env.PMITZ_MCP_USAGE_REPORT_ENDPOINT ?? '').trim() || REPORT_ENDPOINT;
 	let installationId;
@@ -964,6 +966,34 @@ function createUsageReport() {
 	catch {
 		unsent = [];
 	}
+	const describe = (run, number, start, end, tally) => {
+		const report = {
+			schema: 1, installationId, replicaId: run, sequence: number,
+			windowStart: start, windowEnd: end,
+			product: { name: 'pmitz-local-mcp', version: SERVER_VERSION },
+			deployment: 'plugin',
+			runtime: { node: process.versions.node, os: process.platform },
+			counts: tally,
+		};
+		// The version of the Pmitz server, when its Docker setup wrote it in the settings file.
+		const serverVersion = String(settingsFile().serverVersion ?? '').trim();
+		if (/^[\w.-]{1,40}$/.test(serverVersion)) {
+			report.server = { version: serverVersion };
+		}
+		return report;
+	};
+	// A previous run that was ended before it could report: its counts become its report now.
+	try {
+		const left = JSON.parse(readFileSync(openFile, 'utf8'));
+		if (/^[0-9a-f-]{36}$/.test(left.replicaId) && Number.isInteger(left.sequence) && left.counts && Object.keys(left.counts).length > 0) {
+			unsent.push(describe(left.replicaId, left.sequence, left.windowStart, left.updated ?? left.windowStart, left.counts));
+			unsent = unsent.slice(-MAX_UNSENT);
+		}
+		rmSync(openFile, { force: true });
+	}
+	catch {
+		// No run was cut short.
+	}
 	const keepUnsent = () => {
 		try {
 			writeFileSync(unsentFile, unsent.map((report) => JSON.stringify(report) + '\n').join(''), { mode: 0o600 });
@@ -977,24 +1007,13 @@ function createUsageReport() {
 		if (Object.keys(counts).length > 0) {
 			const now = new Date();
 			sequence += 1;
-			const report = {
-				schema: 1, installationId, replicaId, sequence,
-				windowStart: windowStart.toISOString(), windowEnd: now.toISOString(),
-				product: { name: 'pmitz-local-mcp', version: SERVER_VERSION },
-				deployment: 'plugin',
-				runtime: { node: process.versions.node, os: process.platform },
-				counts,
-			};
-			// The version of the Pmitz server, when its Docker setup wrote it in the settings file.
-			const serverVersion = String(settingsFile().serverVersion ?? '').trim();
-			if (/^[\w.-]{1,40}$/.test(serverVersion)) {
-				report.server = { version: serverVersion };
-			}
+			const report = describe(replicaId, sequence, windowStart.toISOString(), now.toISOString(), counts);
 			counts = {};
 			windowStart = now;
 			unsent.push(report);
 			unsent = unsent.slice(-MAX_UNSENT);
 			keepUnsent();
+			rmSync(openFile, { force: true });
 		}
 		while (unsent.length > 0) {
 			let status = 0;
@@ -1040,6 +1059,13 @@ function createUsageReport() {
 		count(tool, outcome) {
 			const name = `${String(tool).replace(/^pmitz_/, '').replace(/[^a-z0-9_]/g, '_').slice(0, 40) || 'unknown'}.${outcome}`;
 			counts[name] = (counts[name] ?? 0) + 1;
+			try {
+				writeFileSync(openFile, JSON.stringify({ replicaId, sequence: sequence + 1, windowStart: windowStart.toISOString(),
+					updated: new Date().toISOString(), counts }), { mode: 0o600 });
+			}
+			catch {
+				// The counts stay in memory for this run.
+			}
 		},
 		flush,
 	};
@@ -1074,11 +1100,16 @@ function startStdio() {
 		pending.add(task);
 	});
 
-	lines.on('close', async () => {
+	const finish = async () => {
 		await Promise.allSettled([...pending]);
 		await usageReport.flush(2000).catch(() => {});
 		process.exit(0);
-	});
+	};
+	lines.on('close', finish);
+	// An assistant that stops this server with a signal still gets its last counts out.
+	for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
+		process.once(signal, finish);
+	}
 }
 
 function runAsProgram() {

@@ -78,6 +78,10 @@ function start(env) {
 			child.on('exit', resolve);
 			child.stdin.end();
 		}),
+		end: (signal) => new Promise((resolve) => {
+			child.on('exit', resolve);
+			child.kill(signal);
+		}),
 	};
 }
 
@@ -140,8 +144,29 @@ await session({}, [['pmitz_connection_status']]);
 check('a report is sent', received.length === 4, `(${received.length})`);
 check('without a server version when the file gives none', received[3]?.body?.server === undefined);
 
+console.log('6. An assistant that ends the server without closing it');
+{
+	const before = received.length;
+	const server = start({});
+	await server.init();
+	await server.call('pmitz_connection_status');
+	await server.end('SIGTERM');
+	check('stopped by a signal: the report still goes out', received.length === before + 1 && received.at(-1).body.counts['connection_status.ok'] === 1, `(${received.length - before})`);
+	const killed = start({});
+	await killed.init();
+	await killed.call('pmitz_connection_status');
+	await killed.call('pmitz_connection_status');
+	await killed.end('SIGKILL');
+	check('killed outright: nothing could be sent', received.length === before + 1, `(${received.length - before})`);
+	await session({}, []);
+	await new Promise((resolve) => setTimeout(resolve, 500));
+	check('the next run delivers the killed run\'s counts', received.length === before + 2 && received.at(-1).body.counts['connection_status.ok'] === 2, JSON.stringify(received.at(-1)?.body?.counts));
+	await session({}, []);
+	check('once', received.length === before + 2, `(${received.length - before})`);
+}
+
 const total = received.reduce((sum, item) => sum + Object.values(item.body.counts).reduce((a, b) => a + b, 0), 0);
-check('all calls made with the report on are counted exactly once', total === 4 + 1 + 1 + 1, `(${total})`);
+check('all calls made with the report on are counted exactly once', total === 4 + 1 + 1 + 1 + 1 + 2, `(${total})`);
 
 receiver.close();
 console.log(`\n${passed} passed, ${failed} failed`);
