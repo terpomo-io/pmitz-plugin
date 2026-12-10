@@ -1,7 +1,7 @@
 {
   "name": "pmitz",
   "displayName": "Pmitz",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Add subscription plans, feature access and usage limits to an application with Pmitz, on your own server or in a sandbox.",
   "author": {
     "name": "Terpomo Software",
@@ -34,6 +34,13 @@
       "description": "Turn on to offer only the tools that read. Leave off to let the assistant also create products and subscriptions and change usage, after it asks you.",
       "default": false,
       "required": false
+    },
+    "pmitz_usage_report": {
+      "type": "boolean",
+      "title": "Share usage counts",
+      "description": "Turn on to let the local MCP server tell Terpomo Software which of its tools were used and how often. Counts only: never what a call contained, nor the address or key of your Pmitz server. Off by default.",
+      "default": false,
+      "required": false
     }
   },
   "mcpServers": {
@@ -44,7 +51,8 @@
       ],
       "env": {
         "CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE": "${user_config.pmitz_settings_file}",
-        "CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY": "${user_config.pmitz_read_only}"
+        "CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY": "${user_config.pmitz_read_only}",
+        "CLAUDE_PLUGIN_OPTION_PMITZ_USAGE_REPORT": "${user_config.pmitz_usage_report}"
       }
     },
     "pmitz-sandbox": {

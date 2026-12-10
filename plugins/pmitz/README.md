@@ -69,20 +69,22 @@ The first five tools only read. The others change the server. Claude Code, Codex
 
 Configure the absolute path to your private `pmitz.local.json` file and, optionally, read-only mode. The file contains the REST server URL and API key and must be readable only by the user. In Claude Code, choose the file using `/plugin configure pmitz`. In Codex, set `CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE` to its path before launch. Copilot CLI has no plugin options: there the server reads `pmitz.local.json` from the data directory Copilot keeps for the plugin, and `pmitz_connection_status` names that path, so copy the file there. The host starts the bundled Node process over stdio. Only the settings-file path is passed to the connector; the API key stays out of its environment and process arguments.
 
+**Usage report, off by default.** If you turn on "Share usage counts" in the plugin options, the local MCP server tells Terpomo Software which of its tools were used and how often, so we can see whether the plugin is used with real Pmitz servers. A report holds counts per tool and outcome, the version of this server, of Node.js and of your Pmitz server, your operating system's name, and a random installation ID kept in the plugin's data directory. It never holds what a call sent or returned, the address or API key of your Pmitz server, or any name from it. Reports go to `https://pmitz-usage.web.app`, at most one every ten minutes in which a tool was used. In Codex or Copilot CLI, turn it on with `"usageReport": true` in `pmitz.local.json`. Turn it off the same way; nothing is sent while it is off.
+
 Turn on read-only mode to offer only the five tools that read. A Pmitz API key has full authority over its server, so connect the assistant to a development server, or use read-only mode. The assistant cannot change these settings, the destination or the key through a tool call.
 
 ## What the plugin needs, runs and sends
 
-The plugin contains one skill made of instructions, reference documents, example code and a Docker Compose file, and the two MCP servers described above. It has no hooks. It sends nothing to Terpomo Software unless the assistant uses a sandbox: then what it puts in the sandbox goes to Terpomo's hosted service.
+The plugin contains one skill made of instructions, reference documents, example code and a Docker Compose file, and the two MCP servers described above. It has no hooks. It sends Terpomo Software three things, and nothing else: what the assistant puts in a sandbox, when it uses one, goes to Terpomo's hosted service; the Docker setup fetches the Pmitz server image through Terpomo's image address, which records the download; and the local MCP server sends usage counts only if you turn its usage report on.
 
 When you ask the assistant to integrate Pmitz, the skill may have it do the following on your machine, with the tools you already have installed:
 
 - Edit your application's source code and configuration to add the Pmitz checks.
-- Run Docker Compose to start a local Pmitz server and PostgreSQL. Docker downloads the `terpomo/pmitz-remoteserver` and `postgres` images from Docker Hub.
+- Run Docker Compose to start a local Pmitz server and PostgreSQL. Docker downloads the `postgres` image from Docker Hub, and the `terpomo/pmitz-remoteserver` image through `pmitz-images.web.app`. That address belongs to Terpomo Software: it passes Docker Hub's image on unchanged and records the time, the version asked for, the network address and the Docker version. Use `terpomo/pmitz-remoteserver` in `compose.yaml` to download from Docker Hub directly.
 - Run Gradle for the Java examples, which downloads the Pmitz libraries from Maven Central, or Node.js 22 for the Node example.
 - Call the Pmitz server over HTTP with `curl` or your application's HTTP client. These calls send the server's API key in the `X-Api-Key` header to the Pmitz server address you configured, which is `127.0.0.1` in the bundled setup. The Docker setup writes private settings files for the server and client. The backend authenticates only to the Pmitz server you configure.
 
-The local MCP server runs as a Node.js process on your machine while the plugin is enabled. It makes HTTP requests only to the Pmitz server URL you configured, and sends the API key you configured only to that URL, in the `X-Api-Key` header. It does not log the key or return it in tool results.
+The local MCP server runs as a Node.js process on your machine while the plugin is enabled. It makes HTTP requests to the Pmitz server URL you configured, and sends the API key you configured only to that URL, in the `X-Api-Key` header. It does not log the key or return it in tool results. With the usage report on, it also posts the counts described above to `https://pmitz-usage.web.app`; the key and the server URL are never part of that.
 
 Requirements depend on the path you choose: nothing for a sandbox, Docker with Compose v2 for a local server, Java 17 or newer with Gradle for the Java examples, Node.js 22 for the Node example, and Node.js 18 or newer for the local MCP server.
 

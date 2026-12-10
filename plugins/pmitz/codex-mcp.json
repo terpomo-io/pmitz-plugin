@@ -8,7 +8,8 @@
       "cwd": ".",
       "env_vars": [
         "CLAUDE_PLUGIN_OPTION_PMITZ_SETTINGS_FILE",
-        "CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY"
+        "CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY",
+        "CLAUDE_PLUGIN_OPTION_PMITZ_USAGE_REPORT"
       ]
     },
     "pmitz-sandbox": {

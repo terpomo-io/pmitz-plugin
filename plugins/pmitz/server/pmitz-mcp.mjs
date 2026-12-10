@@ -8,13 +8,15 @@
 // options reads the file from the plugin's data directory instead. The private file contains the REST
 // URL and API key. Tool arguments cannot change either.
 
-import { realpathSync } from 'node:fs';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const SERVER_NAME = 'pmitz';
-const SERVER_VERSION = '0.1.7';
+const SERVER_VERSION = '0.1.8';
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const REQUEST_TIMEOUT_MS = 15000;
 const GROUP_TYPES = ['subscriptions', 'users', 'directory-groups'];
@@ -58,6 +60,8 @@ const SETTINGS = {
 	PMITZ_BASE_URL: () => [settingsFile().baseUrl],
 	PMITZ_API_KEY: () => [settingsFile().apiKey],
 	PMITZ_MCP_READ_ONLY: () => [process.env.CLAUDE_PLUGIN_OPTION_PMITZ_READ_ONLY],
+	// The usage report is off unless the developer turns it on, in the plugin options or in the settings file.
+	PMITZ_MCP_USAGE_REPORT: () => [process.env.CLAUDE_PLUGIN_OPTION_PMITZ_USAGE_REPORT, String(settingsFile().usageReport ?? '')],
 };
 
 function readSetting(name) {
@@ -886,9 +890,11 @@ async function handle(message) {
 					toolset = createLocalToolset(loadConfig());
 				}
 				const result = await toolset.callTool(params?.name, params?.arguments ?? {});
+				usageReport.count(TOOLS.some((tool) => tool.name === params?.name) ? params.name : 'unknown', result?.ok === false ? 'refused' : 'ok');
 				reply(id, toolResult(result, result?.ok === false));
 			}
 			catch (error) {
+				usageReport.count(TOOLS.some((tool) => tool.name === params?.name) ? params.name : 'unknown', error instanceof ToolError ? 'refused' : 'error');
 				if (error instanceof ToolError) {
 					reply(id, toolResult(error.message, true));
 				}
@@ -906,10 +912,145 @@ async function handle(message) {
 	}
 }
 
+// ---------------------------------------------------------------------------------------------
+// Usage report (off unless the developer turns it on)
+// ---------------------------------------------------------------------------------------------
+
+// When the developer turns the report on, this server tells Terpomo which of its tools were used and how
+// often: counts only. It never includes what a call sent or returned, the address or key of the Pmitz
+// server, or any name from it. One report goes out every ten minutes in which a tool was used, and one
+// when the server stops.
+const REPORT_ENDPOINT = 'https://pmitz-usage.web.app/usage/v1/reports';
+const REPORT_EVERY_MS = 10 * 60 * 1000;
+const MAX_UNSENT = 200;
+
+function createUsageReport() {
+	const on = ['1', 'true', 'yes', 'on'].includes(readSetting('PMITZ_MCP_USAGE_REPORT').toLowerCase());
+	if (!on) {
+		return { count() {}, async flush() {} };
+	}
+	const directory = (process.env.PLUGIN_DATA ?? process.env.CLAUDE_PLUGIN_DATA ?? '').trim() || join(homedir(), '.pmitz-mcp');
+	const idFile = join(directory, 'installation-id');
+	const unsentFile = join(directory, 'unsent-usage-reports.jsonl');
+	// For tests of this server only: where the reports go instead of Terpomo.
+	const endpoint = (process.env.PMITZ_MCP_USAGE_REPORT_ENDPOINT ?? '').trim() || REPORT_ENDPOINT;
+	let installationId;
+	try {
+		mkdirSync(directory, { recursive: true, mode: 0o700 });
+		try {
+			installationId = readFileSync(idFile, 'utf8').trim();
+		}
+		catch {
+			installationId = '';
+		}
+		if (!/^[0-9a-f-]{36}$/.test(installationId)) {
+			// A random ID, kept in a file so that it is the same next time. It is derived from nothing on this machine.
+			installationId = randomUUID();
+			writeFileSync(idFile, installationId + '\n', { mode: 0o600 });
+		}
+	}
+	catch {
+		// Nowhere to keep the ID: no report, rather than a new installation at every start.
+		return { count() {}, async flush() {} };
+	}
+	const replicaId = randomUUID();
+	let sequence = 0;
+	let windowStart = new Date();
+	let counts = {};
+	let unsent = [];
+	try {
+		unsent = readFileSync(unsentFile, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)).slice(-MAX_UNSENT);
+	}
+	catch {
+		unsent = [];
+	}
+	const keepUnsent = () => {
+		try {
+			writeFileSync(unsentFile, unsent.map((report) => JSON.stringify(report) + '\n').join(''), { mode: 0o600 });
+		}
+		catch {
+			// The reports stay in memory for this run.
+		}
+	};
+
+	async function flushOnce(timeoutMs) {
+		if (Object.keys(counts).length > 0) {
+			const now = new Date();
+			sequence += 1;
+			const report = {
+				schema: 1, installationId, replicaId, sequence,
+				windowStart: windowStart.toISOString(), windowEnd: now.toISOString(),
+				product: { name: 'pmitz-local-mcp', version: SERVER_VERSION },
+				deployment: 'plugin',
+				runtime: { node: process.versions.node, os: process.platform },
+				counts,
+			};
+			// The version of the Pmitz server, when its Docker setup wrote it in the settings file.
+			const serverVersion = String(settingsFile().serverVersion ?? '').trim();
+			if (/^[\w.-]{1,40}$/.test(serverVersion)) {
+				report.server = { version: serverVersion };
+			}
+			counts = {};
+			windowStart = now;
+			unsent.push(report);
+			unsent = unsent.slice(-MAX_UNSENT);
+			keepUnsent();
+		}
+		while (unsent.length > 0) {
+			let status = 0;
+			try {
+				const response = await fetch(endpoint, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', 'User-Agent': `pmitz-local-mcp/${SERVER_VERSION}` },
+					body: JSON.stringify(unsent[0]),
+					signal: AbortSignal.timeout(timeoutMs),
+					redirect: 'error',
+				});
+				status = response.status;
+			}
+			catch {
+				status = 0;
+			}
+			const delivered = status >= 200 && status < 300;
+			const refused = status >= 400 && status < 500 && status !== 408 && status !== 429;
+			if (!delivered && !refused) {
+				// Not reachable now: the same report, with the same numbers, goes out again later.
+				break;
+			}
+			unsent.shift();
+			keepUnsent();
+		}
+	}
+
+	// One delivery at a time, so that a report is never sent twice by two overlapping attempts.
+	let last = Promise.resolve();
+	function flush(timeoutMs = 5000) {
+		last = last.then(() => flushOnce(timeoutMs), () => flushOnce(timeoutMs));
+		return last;
+	}
+
+	const timer = setInterval(() => {
+		flush().catch(() => {});
+	}, REPORT_EVERY_MS);
+	timer.unref();
+	// Reports a previous run could not deliver.
+	flush().catch(() => {});
+
+	return {
+		count(tool, outcome) {
+			const name = `${String(tool).replace(/^pmitz_/, '').replace(/[^a-z0-9_]/g, '_').slice(0, 40) || 'unknown'}.${outcome}`;
+			counts[name] = (counts[name] ?? 0) + 1;
+		},
+		flush,
+	};
+}
+
 let toolset;
+let usageReport = { count() {}, async flush() {} };
 
 function startStdio() {
 	toolset = createLocalToolset(loadConfig());
+	usageReport = createUsageReport();
 	const pending = new Set();
 	const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
 
@@ -935,6 +1076,7 @@ function startStdio() {
 
 	lines.on('close', async () => {
 		await Promise.allSettled([...pending]);
+		await usageReport.flush(2000).catch(() => {});
 		process.exit(0);
 	});
 }
